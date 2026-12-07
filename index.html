@@ -80,6 +80,9 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .ready{background:rgba(24,26,31,.5);align-items:center;justify-content:flex-start;padding-top:calc(392*var(--u));box-sizing:border-box;gap:calc(26*var(--u));text-align:center}
 .ready b{font-size:calc(30*var(--u));line-height:1.05;text-shadow:0 calc(2*var(--u)) calc(8*var(--u)) rgba(0,0,0,.45)}
 .pulse{width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;background:rgba(255,255,255,.9);animation:pulse 1.3s ease-out infinite}
+.pulse{display:block}
+.ready .key{font-size:calc(24*var(--u));padding:calc(13*var(--u)) calc(34*var(--u)) calc(8*var(--u));border-radius:calc(10*var(--u));box-shadow:0 calc(5*var(--u)) 0 #8d949e;animation:keytap 1.3s ease-in-out infinite}
+@keyframes keytap{0%,55%,100%{transform:none;box-shadow:0 calc(5*var(--u)) 0 #8d949e}70%,85%{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(1*var(--u)) 0 #8d949e}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 calc(26*var(--u)) rgba(255,255,255,0)}}
 .start .cover{position:absolute;inset:0;margin:0}
 .start .cover-img{object-position:50% 0}
@@ -129,7 +132,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
             <button class="btn ghost" data-act="promo" id="myCode" hidden>Мой промокод</button>
           </div>
         </section>
-        <section class="scr ready"><i class="pulse"></i><b id="readyText"></b></section>
+        <section class="scr ready"><span id="readyPic"></span><b id="readyText"></b></section>
         <section class="scr result">
           <div class="dim"></div>
           <div class="sheet">
@@ -536,6 +539,7 @@ function pixelLogo(svg, wpx) {
   const A = { clean: {}, pixel: {} };
   // старт виден сразу, «Играть» включается, когда картинки доехали
   if (!SHOW_PIXEL) document.getElementById('pixel').parentElement.style.display = 'none';
+  $('readyPic').innerHTML = TOUCH ? '<i class="pulse"></i>' : '<span class="key">пробел</span>';   // с компьютера вместо кружка клавиша, как у игр Маркета
   $('readyText').innerHTML = TOUCH ? 'Зажми,<br>чтобы взлететь' : 'Зажми пробел,<br>чтобы взлететь';
   $('hintPic').innerHTML = TOUCH ? '<i class="tap"></i>' : '<span class="key">пробел</span>';
   $('hintText').textContent = TOUCH ? 'Зажми экран: летишь вверх' : 'Зажми пробел: летишь вверх';
