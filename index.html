@@ -83,7 +83,11 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .stage.wide .ui[data-screen=play]::before,.stage.wide .ui[data-screen=ready]::before{display:none}
 .stage.wide .scr{left:50%;right:auto;width:calc(360*var(--u));transform:translateX(-50%)}
 .stage.wide .scr.ready{left:0;width:100%;transform:none}
-.stage.wide .scr.start,.stage.wide .scr.promo,.stage.wide .scr.steps{box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}
+.stage.wide .scr.start,.stage.wide .scr.promo,.stage.wide .scr.steps{top:calc(30*var(--u));bottom:calc(30*var(--u));border-radius:calc(28*var(--u));overflow:hidden;box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}   /* окна, а не полосы на всю высоту */
+.stage.wide .solid{padding-top:calc(52*var(--u))}
+.stage.wide .btn{flex-shrink:0}
+.stage.wide .steps h2{font-size:calc(40*var(--u))}
+.stage.wide .steps li{padding:calc(11*var(--u)) calc(14*var(--u))}
 .stage.wide .scr.result{justify-content:center}
 .stage.wide .scr.result .dim{display:none}
 .stage.wide .scr.result .sheet{margin:0;border-radius:calc(28*var(--u));box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}
