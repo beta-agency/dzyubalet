@@ -75,6 +75,12 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .steps li span.c{color:#B5FA0B;letter-spacing:.06em;font-size:calc(20*var(--u))}
 .steps .btn.primary{margin-top:auto}
 .btn:disabled{opacity:.7;cursor:default}
+.ui[data-screen=ready]{pointer-events:none}
+.ui[data-screen=ready] .ready{display:flex}
+.ready{background:rgba(24,26,31,.5);align-items:center;justify-content:flex-start;padding-top:calc(392*var(--u));box-sizing:border-box;gap:calc(26*var(--u));text-align:center}
+.ready b{font-size:calc(30*var(--u));line-height:1.05;text-shadow:0 calc(2*var(--u)) calc(8*var(--u)) rgba(0,0,0,.45)}
+.pulse{width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;background:rgba(255,255,255,.9);animation:pulse 1.3s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 calc(26*var(--u)) rgba(255,255,255,0)}}
 .start .cover{position:absolute;inset:0;margin:0}
 .start .cover-img{object-position:50% 0}
 .start .sheet{background:none;border-radius:0;padding:0 calc(14*var(--u)) calc(18*var(--u));gap:calc(9*var(--u))}
@@ -123,6 +129,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
             <button class="btn ghost" data-act="promo" id="myCode" hidden>Мой промокод</button>
           </div>
         </section>
+        <section class="scr ready"><i class="pulse"></i><b id="readyText"></b></section>
         <section class="scr result">
           <div class="dim"></div>
           <div class="sheet">
@@ -163,7 +170,6 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
   </figure>
   <figure><canvas id="pixel" width="360" height="640"></canvas><figcaption>Пиксельная графика</figcaption></figure>
 </div>
-<p class="note"><b>Как играть.</b> <span id="howto">Зажми пробел или кнопку мыши: дронолёт набирает высоту. Отпусти: снижается. На телефоне то же самое пальцем по экрану.</span> Облетай башни, скалы и орлов, собирай мячи и фишки. Фишки копятся от полёта к полёту: набери 8000 и забирай фрибет.</p>
 <div class="tools"><button id="wipe">Сбросить прогресс</button></div>
 <script>
 const W = 360, H = 640, DX = 126, BONUS = 8000;
@@ -432,13 +438,6 @@ function drawClean(R, A) {
   c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(claimed ? 'ФРИБЕТ ТВОЙ' : total + ' / ' + BONUS, W - 24, 77);
   if (w.mode === 'win') { const py = w.y < 330 ? 430 : 110;   // плашка встаёт там, где не закрывает пилота
     c.fillStyle = '#27DB55'; rr(c, 40, py, W - 80, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 30px ' + FONT; c.fillText('ТЫ НАБРАЛ', W / 2, py + 34); c.font = '700 56px ' + FONT; c.fillText('8000!', W / 2, py + 80); }
-  if (w.mode === 'play' && w.t < 3.5) {   // подсказка в первые секунды полёта
-    c.globalAlpha = Math.min(1, (3.5 - w.t) * 2);
-    c.fillStyle = '#181A1F'; rr(c, W / 2 - 150, H - 104, 300, 76, 24); c.fill();
-    c.textAlign = 'center'; c.fillStyle = '#B5FA0B'; c.font = '700 28px ' + FONT; c.fillText(TOUCH ? 'ЗАЖМИ ЭКРАН' : 'ЗАЖМИ ПРОБЕЛ ИЛИ МЫШЬ', W / 2, H - 77);
-    c.fillStyle = '#9aa3ad'; c.font = '700 17px ' + FONT; c.fillText('ЗАЖАЛ: ВВЕРХ. ОТПУСТИЛ: ВНИЗ', W / 2, H - 49);
-    c.globalAlpha = 1;
-  }
 }
 
 // ---------- пиксельная графика ----------
@@ -537,7 +536,7 @@ function pixelLogo(svg, wpx) {
   const A = { clean: {}, pixel: {} };
   // старт виден сразу, «Играть» включается, когда картинки доехали
   if (!SHOW_PIXEL) document.getElementById('pixel').parentElement.style.display = 'none';
-  if (TOUCH) $('howto').textContent = 'Зажми экран пальцем: дронолёт набирает высоту. Отпусти: снижается.';
+  $('readyText').innerHTML = TOUCH ? 'Зажми,<br>чтобы взлететь' : 'Зажми пробел,<br>чтобы взлететь';
   $('hintPic').innerHTML = TOUCH ? '<i class="tap"></i>' : '<span class="key">пробел</span>';
   $('hintText').textContent = TOUCH ? 'Зажми экран: летишь вверх' : 'Зажми пробел: летишь вверх';
   show('start');
@@ -553,18 +552,18 @@ function pixelLogo(svg, wpx) {
   const Rc = { ctx: document.getElementById('clean').getContext('2d'), u: 0.5, k: 1, snap: false };
   const Rp = { ctx: document.getElementById('pixel').getContext('2d'), u: 2, k: 0.5, snap: true };
   playBtn.disabled = false; playBtn.textContent = 'Играть';
-  const down = e => { held = true; if (screen === 'play' && e.cancelable && e.type !== 'keydown') e.preventDefault(); };
+  const down = e => { if (screen === 'ready') show('play'); held = true; if (screen === 'play' && e.cancelable && e.type !== 'keydown') e.preventDefault(); };
   const up = () => { held = false; };
   addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('keydown', e => {
     if (!KEYS.includes(e.code)) return; e.preventDefault(); if (e.repeat) return;
-    if (screen === 'play') return down(e);
+    if (screen === 'play' || screen === 'ready') return down(e);
     if (e.code === 'Space' || e.code === 'Enter') { const b = document.querySelector(`.ui .${screen} .primary`); if (b) { b.click(); held = true; } }
   });
   addEventListener('keyup', e => { if (KEYS.includes(e.code)) up(); });
   $('ui').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
-    if (a === 'play') { reset('play'); show('play'); }
+    if (a === 'play') { reset('play'); show('ready'); }
     else if (a === 'start') { reset('demo'); show('start'); }
     else if (a === 'promo' || a === 'steps') show(a);
     else if (a === 'copy') { try { navigator.clipboard.writeText('DZYUBA8000').catch(() => {}); } catch (e) {} b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Скопировать'; }, 1600); }
@@ -574,7 +573,7 @@ function pixelLogo(svg, wpx) {
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    update(dt); if (A.clean.bg) drawClean(Rc, A.clean); if (SHOW_PIXEL && A.pixel.bg && A.pixel.drone) drawPixel(Rp, A.pixel);
+    if (screen !== 'ready') update(dt); if (A.clean.bg) drawClean(Rc, A.clean); if (SHOW_PIXEL && A.pixel.bg && A.pixel.drone) drawPixel(Rp, A.pixel);
     requestAnimationFrame(frame);
   }
   window.__A = A; window.__P = PROF; requestAnimationFrame(frame);
