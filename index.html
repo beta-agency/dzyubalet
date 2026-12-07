@@ -75,6 +75,18 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .steps li span.c{color:#B5FA0B;letter-spacing:.06em;font-size:calc(20*var(--u))}
 .steps .btn.primary{margin-top:auto}
 .btn:disabled{opacity:.7;cursor:default}
+/* широкое поле на компьютере: экраны встают колонкой по центру поверх приглушённой сцены */
+.stage.wide{width:min(96vw,calc((100vh - 110px)*1138/640));aspect-ratio:1138/640}
+.stage.wide canvas{aspect-ratio:1138/640}
+.stage.wide .ui{--u:calc(100cqw/1138)}
+.stage.wide .ui::before{content:"";position:absolute;inset:0;background:rgba(13,15,19,.62)}
+.stage.wide .ui[data-screen=play]::before,.stage.wide .ui[data-screen=ready]::before{display:none}
+.stage.wide .scr{left:50%;right:auto;width:calc(360*var(--u));transform:translateX(-50%)}
+.stage.wide .scr.ready{left:0;width:100%;transform:none}
+.stage.wide .scr.start,.stage.wide .scr.promo,.stage.wide .scr.steps{box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}
+.stage.wide .scr.result{justify-content:center}
+.stage.wide .scr.result .dim{display:none}
+.stage.wide .scr.result .sheet{margin:0;border-radius:calc(28*var(--u));box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}
 .ui[data-screen=ready]{pointer-events:none}
 .ui[data-screen=ready] .ready{display:flex}
 .ready{background:rgba(24,26,31,.5);align-items:center;justify-content:flex-start;padding-top:calc(392*var(--u));box-sizing:border-box;gap:calc(26*var(--u));text-align:center}
@@ -175,7 +187,11 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 </div>
 <div class="tools"><button id="wipe">Сбросить прогресс</button></div>
 <script>
-const W = 360, H = 640, DX = 126, BONUS = 8000;
+const TOUCH = matchMedia('(pointer: coarse)').matches;   // телефон или компьютер: от этого зависит подсказка и ширина поля
+const SHOW_PIXEL = location.search.includes('pixel');   // пиксельная половина осталась для сравнения: открыть с ?pixel
+// на компьютере поле широкое, как у игр Маркета; с ?tall остаётся колонкой
+const WIDE = !TOUCH && !SHOW_PIXEL && innerWidth >= 900 && !location.search.includes('tall');
+const W = WIDE ? 1138 : 360, H = 640, DX = WIDE ? 300 : 126, BONUS = 8000;
 // Точки втулок винтов и место логотипа — в долях картинки дронолёта. L — полудлина лопасти в единицах мира.
 const META = {
   clean: { hubs: [[0.038, 0.303], [0.038, 0.622], [0.962, 0.654], [0.962, 0.973]], L: 40, logo: [0.467, 0.832, 0.30] },
@@ -194,13 +210,11 @@ function load(src) { return new Promise(r => { const i = new Image(); i.onload =
 let world, idle = 99;
 function reset(mode) {
   world = { mode, t: 0, scroll: 0, y: 300, vy: 0, rot: 0, hold: false, balls: 0, chips: 0, mult: 1, inv: 0, win: 0, over: 0, smile: 0, lastSmile: -9,
-    solids: [], wires: [], eagles: [], marks: [], items: [], pops: [], nextX: 560, n: 0, last: [380, 300] };
+    solids: [], wires: [], eagles: [], marks: [], items: [], pops: [], nextX: 434 + DX, n: 0, last: [254 + DX, 300] };   // до первой преграды одинаково далеко на узком и широком поле
   window.__w = world;
 }
 reset('demo');
-const TOUCH = matchMedia('(pointer: coarse)').matches;   // телефон или компьютер: от этого зависит подсказка
 const KEYS = ['Space', 'ArrowUp', 'KeyW', 'Enter'];
-const SHOW_PIXEL = location.search.includes('pixel');   // пиксельная половина осталась для сравнения: открыть с ?pixel
 
 // ---------- копилка и экраны ----------
 // Фишки копятся между попытками до 8000. Хранится в браузере; для проверки можно открыть с ?bank=7500.
@@ -431,16 +445,17 @@ function drawClean(R, A) {
   c.fillStyle = '#181A1F'; rr(c, 12, 12, 100, 40, 20); c.fill();
   c.drawImage(A.ball, 20, 18, 28, 28 * A.ball.height / A.ball.width);
   c.fillStyle = '#fff'; c.font = '700 28px ' + FONT; c.textAlign = 'left'; c.fillText(String(w.balls), 56, 35);
-  c.fillStyle = '#27DB55'; rr(c, W - 100, 12, 88, 40, 20); c.fill();
-  c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.fillText('x' + w.mult.toFixed(1), W - 56, 35);
-  c.fillStyle = '#181A1F'; rr(c, 12, 60, W - 24, 32, 16); c.fill();
+  const HW = 360;   // на широком поле счётчики не растягиваются
+  c.fillStyle = '#27DB55'; rr(c, HW - 100, 12, 88, 40, 20); c.fill();
+  c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.fillText('x' + w.mult.toFixed(1), HW - 56, 35);
+  c.fillStyle = '#181A1F'; rr(c, 12, 60, HW - 24, 32, 16); c.fill();
   c.drawImage(A.c100, 18, 64, 24, 24 * A.c100.height / A.c100.width);
-  const total = claimed ? BONUS : Math.min(BONUS, bank + (screen === 'play' ? w.chips : 0)), bx = 50, bwd = W - 24 - 50 - 104, f = total / BONUS;
+  const total = claimed ? BONUS : Math.min(BONUS, bank + (screen === 'play' ? w.chips : 0)), bx = 50, bwd = HW - 24 - 50 - 104, f = total / BONUS;
   c.fillStyle = '#2c3038'; rr(c, bx, 72, bwd, 8, 4); c.fill();
   if (f > 0) { const g = c.createLinearGradient(bx, 0, bx + bwd, 0); g.addColorStop(0, '#B5FA0B'); g.addColorStop(1, '#27DB55'); c.fillStyle = g; rr(c, bx, 72, Math.max(8, bwd * f), 8, 4); c.fill(); }
-  c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(claimed ? 'ФРИБЕТ ТВОЙ' : total + ' / ' + BONUS, W - 24, 77);
+  c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(claimed ? 'ФРИБЕТ ТВОЙ' : total + ' / ' + BONUS, HW - 24, 77);
   if (w.mode === 'win') { const py = w.y < 330 ? 430 : 110;   // плашка встаёт там, где не закрывает пилота
-    c.fillStyle = '#27DB55'; rr(c, 40, py, W - 80, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 30px ' + FONT; c.fillText('ТЫ НАБРАЛ', W / 2, py + 34); c.font = '700 56px ' + FONT; c.fillText('8000!', W / 2, py + 80); }
+    c.fillStyle = '#27DB55'; rr(c, W / 2 - 140, py, 280, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 30px ' + FONT; c.fillText('ТЫ НАБРАЛ', W / 2, py + 34); c.font = '700 56px ' + FONT; c.fillText('8000!', W / 2, py + 80); }
 }
 
 // ---------- пиксельная графика ----------
@@ -537,6 +552,7 @@ function pixelLogo(svg, wpx) {
 // ---------- запуск ----------
 (async () => {
   const A = { clean: {}, pixel: {} };
+  if (WIDE) document.querySelector('.stage').classList.add('wide');
   // старт виден сразу, «Играть» включается, когда картинки доехали
   if (!SHOW_PIXEL) document.getElementById('pixel').parentElement.style.display = 'none';
   $('readyPic').innerHTML = TOUCH ? '<i class="pulse"></i>' : '<span class="key">пробел</span>';   // с компьютера вместо кружка клавиша, как у игр Маркета
@@ -553,7 +569,8 @@ function pixelLogo(svg, wpx) {
   if (A.clean.logo && A.pixel.drone) A.pixel.logoPix = pixelLogo(A.clean.logo, Math.round(A.pixel.drone.width * META.pixel.logo[2]));
   for (const n of ['aul', 'eagle1', 'scene']) HAVE[n] = !!(A.clean[n] && (!SHOW_PIXEL || A.pixel[n]));
   buildProfiles(A); reset('demo');
-  const Rc = { ctx: document.getElementById('clean').getContext('2d'), u: 0.5, k: 1, snap: false };
+  const cvs = document.getElementById('clean'); cvs.width = W * 2;
+  const Rc = { ctx: cvs.getContext('2d'), u: 0.5, k: 1, snap: false };
   const Rp = { ctx: document.getElementById('pixel').getContext('2d'), u: 2, k: 0.5, snap: true };
   playBtn.disabled = false; playBtn.textContent = 'Играть';
   const down = e => { if (screen === 'ready') show('play'); held = true; if (screen === 'play' && e.cancelable && e.type !== 'keydown') e.preventDefault(); };
