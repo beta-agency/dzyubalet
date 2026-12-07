@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex">
 <title>Дзюбалёт</title>
 <style>
-html,body{margin:0;background:#0d0f13;color:#e9ecef;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;margin:0;background:#0d0f13;color:#e9ecef;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif}
 .wrap{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:20px 12px 8px}
 figure{margin:0;text-align:center}
-.stage{position:relative;width:min(360px,92vw);aspect-ratio:9/16;border-radius:14px;overflow:hidden;container-type:inline-size;background:#000}
+.stage{touch-action:none;position:relative;width:min(360px,92vw);aspect-ratio:9/16;border-radius:14px;overflow:hidden;container-type:inline-size;background:#000}
 canvas{display:block;width:100%;aspect-ratio:9/16;touch-action:none;user-select:none}
 #pixel{image-rendering:pixelated;width:min(360px,45vw);border-radius:14px}
 figcaption{margin-top:10px;font-size:15px;color:#27DB55;font-weight:600}
@@ -22,7 +22,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .ui[data-screen=play]{pointer-events:none}
 .scr{position:absolute;inset:0;display:none;flex-direction:column}
 .ui[data-screen=start] .start,.ui[data-screen=result] .result,.ui[data-screen=promo] .promo,.ui[data-screen=steps] .steps{display:flex}
-.ui img{display:block}
+.ui img{display:block;-webkit-user-drag:none;pointer-events:none}
 .brand{position:absolute;left:calc(16*var(--u));top:calc(16*var(--u));width:calc(82*var(--u));border-radius:calc(4*var(--u))}
 .age{position:absolute;right:calc(16*var(--u));top:calc(18*var(--u));font-size:calc(17*var(--u));color:#fff;background:rgba(24,26,31,.72);padding:calc(5*var(--u)) calc(8*var(--u)) calc(2*var(--u));border-radius:calc(8*var(--u))}
 .sheet{position:relative;margin-top:auto;background:#181A1F;border-radius:calc(28*var(--u)) calc(28*var(--u)) 0 0;padding:calc(20*var(--u)) calc(18*var(--u)) calc(20*var(--u));display:flex;flex-direction:column;gap:calc(14*var(--u))}
@@ -65,7 +65,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .solid h2{font-size:calc(52*var(--u))}
 .sub{margin:0;font-size:calc(19*var(--u));line-height:1.12;color:#c9ced6;max-width:calc(280*var(--u))}
 .code{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));width:100%;box-sizing:border-box;background:#f1ede2;color:#181A1F;border-radius:calc(28*var(--u));padding:calc(8*var(--u)) calc(8*var(--u)) calc(8*var(--u)) calc(22*var(--u));margin-top:auto}
-.code span{font-size:calc(30*var(--u));letter-spacing:.06em;padding-top:calc(5*var(--u))}
+.code span{-webkit-user-select:text;user-select:text;font-size:calc(30*var(--u));letter-spacing:.06em;padding-top:calc(5*var(--u))}
 .copy{appearance:none;border:0;cursor:pointer;font:inherit;text-transform:uppercase;background:#181A1F;color:#fff;border-radius:calc(22*var(--u));height:calc(42*var(--u));padding:calc(4*var(--u)) calc(16*var(--u)) 0;font-size:calc(18*var(--u))}
 .steps ol{list-style:none;margin:calc(6*var(--u)) 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:calc(10*var(--u));text-align:left}
 .steps li{background:#23262d;border-radius:calc(18*var(--u));padding:calc(14*var(--u));display:flex;gap:calc(14*var(--u));align-items:center}
@@ -565,6 +565,10 @@ function pixelLogo(svg, wpx) {
     if (e.code === 'Space' || e.code === 'Enter') { const b = document.querySelector(`.ui .${screen} .primary`); if (b) { b.click(); held = true; } }
   });
   addEventListener('keyup', e => { if (KEYS.includes(e.code)) up(); });
+  // в полёте касание принадлежит игре целиком: без выделения, лупы, меню и прокрутки
+  const own = e => { if (screen === 'play' || screen === 'ready') e.preventDefault(); };
+  for (const t of ['touchstart', 'touchmove', 'touchend']) document.addEventListener(t, own, { passive: false });
+  for (const t of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(t, e => { if (!(e.target.closest && e.target.closest('.code span'))) e.preventDefault(); });   // сам промокод выделять можно
   $('ui').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (a === 'play') { reset('play'); show('ready'); }
