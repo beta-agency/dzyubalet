@@ -61,7 +61,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 
 /* фрибет и шаги */
 .solid{background:radial-gradient(120% 60% at 50% 22%,#1f5a31 0%,#181A1F 62%);align-items:center;padding:calc(64*var(--u)) calc(22*var(--u)) calc(22*var(--u));gap:calc(14*var(--u));box-sizing:border-box;text-align:center}
-.chip-big{width:calc(190*var(--u));height:calc(190*var(--u));border-radius:50%;object-fit:cover;margin-top:calc(6*var(--u))}
+.chip-big{width:calc(160*var(--u));height:calc(160*var(--u));border-radius:50%;object-fit:cover;margin-top:calc(6*var(--u))}
 .solid h2{font-size:calc(52*var(--u))}
 .sub{margin:0;font-size:calc(19*var(--u));line-height:1.12;color:#c9ced6;max-width:calc(280*var(--u))}
 .code{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));width:100%;box-sizing:border-box;background:#f1ede2;color:#181A1F;border-radius:calc(28*var(--u));padding:calc(8*var(--u)) calc(8*var(--u)) calc(8*var(--u)) calc(22*var(--u));margin-top:auto}
@@ -74,6 +74,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .steps li span{display:block;font-size:calc(16*var(--u));color:#9aa3ad;margin-top:calc(3*var(--u))}
 .steps li span.c{color:#B5FA0B;letter-spacing:.06em;font-size:calc(20*var(--u))}
 .steps .btn.primary{margin-top:auto}
+.btn:disabled{opacity:.7;cursor:default}
 .start .cover{position:absolute;inset:0;margin:0}
 .start .cover-img{object-position:50% 0}
 .start .sheet{background:none;border-radius:0;padding:0 calc(14*var(--u)) calc(18*var(--u));gap:calc(9*var(--u))}
@@ -133,20 +134,21 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
             <div class="best" id="rBest"></div>
             <div class="bank"><div class="bar"><i id="rBar"></i></div><span id="rText"></span></div>
             <button class="btn primary" data-act="play">Ещё раз</button>
-            <button class="btn ghost" data-act="start">На старт</button>
+            <button class="btn ghost" data-act="start" id="rAlt">На старт</button>
           </div>
         </section>
         <section class="scr promo solid">
           <img class="brand" src="assets/logo-full.svg" alt="Лига Ставок">
           <img class="chip-big" src="assets/chip-8000.png" alt="">
-          <h2>Фрибет твой</h2>
-          <p class="sub">Фрибет до 8000 после регистрации в Лиге Ставок</p>
+          <h2>Ты набрал 8000!</h2>
+          <p class="sub">Фрибет до 8000 твой. Активируй его по промокоду при регистрации в Лиге Ставок</p>
           <div class="code"><span>DZYUBA8000</span><button class="copy" data-act="copy">Скопировать</button></div>
-          <button class="btn primary" data-act="steps">Как забрать</button>
+          <button class="btn primary" data-act="steps">Активировать фрибет</button>
+          <button class="btn ghost" data-act="play">Играть ещё</button>
         </section>
         <section class="scr steps solid">
           <img class="brand" src="assets/logo-full.svg" alt="Лига Ставок">
-          <h2>Как забрать фрибет</h2>
+          <h2>Как активировать фрибет</h2>
           <ol>
             <li><i>1</i><div><b>Скачай приложение</b><span>Лига Ставок, ссылка ниже</span></div></li>
             <li><i>2</i><div><b>Зарегистрируйся</b><span>Новый аккаунт в приложении</span></div></li>
@@ -207,7 +209,8 @@ function show(s) {
   }
   if (s === 'result') {
     $('rBalls').textContent = world.balls; $('rChips').textContent = '+' + fmt(world.chips); $('rBest').textContent = 'Рекорд по мячам: ' + best;
-    $('rBar').style.width = f; $('rText').textContent = claimed ? 'Фрибет уже твой' : `До фрибета ещё ${fmt(BONUS - bank)}`;
+    $('rBar').style.width = f; $('rText').textContent = claimed ? 'Фрибет твой: осталось активировать' : `До фрибета ещё ${fmt(BONUS - bank)}`;
+    $('rAlt').textContent = claimed ? 'Активировать фрибет' : 'На старт'; $('rAlt').dataset.act = claimed ? 'promo' : 'start';
   }
 }
 function finish() {   // попытка кончилась: фишки в копилку, показать итог
@@ -332,7 +335,7 @@ function update(dt) {
   }
   if (w.mode === 'win') {   // набрал 8000: пара секунд радости и экран с промокодом
     w.winT += dt; w.smile = 1;
-    if (w.winT > 2 && screen === 'play') { bank = BONUS; claimed = 1; best = Math.max(best, w.balls); store.set('bank', bank); store.set('claimed', 1); store.set('best', best); reset('demo'); show('promo'); return; }
+    if (w.winT > 1.6 && screen === 'play') { bank = BONUS; claimed = 1; best = Math.max(best, w.balls); store.set('bank', bank); store.set('claimed', 1); store.set('best', best); reset('demo'); show('promo'); return; }
   }
   w.solids = w.solids.filter(s => s.x - w.scroll > -260);
   w.wires = w.wires.filter(s => s.x2 - w.scroll > -100);
@@ -426,9 +429,9 @@ function drawClean(R, A) {
   const total = claimed ? BONUS : Math.min(BONUS, bank + (screen === 'play' ? w.chips : 0)), bx = 50, bwd = W - 24 - 50 - 104, f = total / BONUS;
   c.fillStyle = '#2c3038'; rr(c, bx, 72, bwd, 8, 4); c.fill();
   if (f > 0) { const g = c.createLinearGradient(bx, 0, bx + bwd, 0); g.addColorStop(0, '#B5FA0B'); g.addColorStop(1, '#27DB55'); c.fillStyle = g; rr(c, bx, 72, Math.max(8, bwd * f), 8, 4); c.fill(); }
-  c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(total + ' / ' + BONUS, W - 24, 77);
+  c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(claimed ? 'ФРИБЕТ ТВОЙ' : total + ' / ' + BONUS, W - 24, 77);
   if (w.mode === 'win') { const py = w.y < 330 ? 430 : 110;   // плашка встаёт там, где не закрывает пилота
-    c.fillStyle = '#27DB55'; rr(c, 40, py, W - 80, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 34px ' + FONT; c.fillText('ФРИБЕТ', W / 2, py + 36); c.font = '700 54px ' + FONT; c.fillText('8000', W / 2, py + 80); }
+    c.fillStyle = '#27DB55'; rr(c, 40, py, W - 80, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 30px ' + FONT; c.fillText('ТЫ НАБРАЛ', W / 2, py + 34); c.font = '700 56px ' + FONT; c.fillText('8000!', W / 2, py + 80); }
   if (w.mode === 'play' && w.t < 3.5) {   // подсказка в первые секунды полёта
     c.globalAlpha = Math.min(1, (3.5 - w.t) * 2);
     c.fillStyle = '#181A1F'; rr(c, W / 2 - 150, H - 104, 300, 76, 24); c.fill();
@@ -532,21 +535,24 @@ function pixelLogo(svg, wpx) {
 // ---------- запуск ----------
 (async () => {
   const A = { clean: {}, pixel: {} };
-  await Promise.all(['clean', 'pixel'].flatMap(s => NAMES.map(async n => { A[s][n] = await load(`assets/${s}/${n}.png`); })));
-  A.pixel['drone-up'] = await load('assets/pixel/drone-up.png'); A.pixel['drone-down'] = await load('assets/pixel/drone-down.png');
-  A.clean.logo = await load('assets/logo-mark.svg');
-  for (const f of ['drone-smile', 'drone-sad']) A.clean[f] = await load(`assets/clean/${f}.png`);
+  // старт виден сразу, «Играть» включается, когда картинки доехали
   if (!SHOW_PIXEL) document.getElementById('pixel').parentElement.style.display = 'none';
-  if (A.clean.logo && A.pixel.drone) A.pixel.logoPix = pixelLogo(A.clean.logo, Math.round(A.pixel.drone.width * META.pixel.logo[2]));
-  for (const n of ['aul', 'eagle1', 'scene']) HAVE[n] = !!(A.clean[n] && A.pixel[n]);
-  buildProfiles(A); reset('demo');
-  const Rc = { ctx: document.getElementById('clean').getContext('2d'), u: 0.5, k: 1, snap: false };
-  const Rp = { ctx: document.getElementById('pixel').getContext('2d'), u: 2, k: 0.5, snap: true };
-  // подсказка на первой плитке зависит от устройства
   if (TOUCH) $('howto').textContent = 'Зажми экран пальцем: дронолёт набирает высоту. Отпусти: снижается.';
   $('hintPic').innerHTML = TOUCH ? '<i class="tap"></i>' : '<span class="key">пробел</span>';
   $('hintText').textContent = TOUCH ? 'Зажми экран: летишь вверх' : 'Зажми пробел: летишь вверх';
   show('start');
+  const playBtn = document.querySelector('.start .primary'); playBtn.disabled = true; playBtn.textContent = 'Загрузка';
+  // пиксельный набор целиком нужен только для сравнения по ?pixel; без него берём три преграды для контуров касания
+  const jobs = [...NAMES, 'drone-smile', 'drone-sad'].map(async n => { A.clean[n] = await load(`assets/clean/${n}.${n === 'bg' ? 'jpg' : 'png'}`); });
+  for (const n of SHOW_PIXEL ? [...NAMES, 'drone-up', 'drone-down'] : Object.keys(KW)) jobs.push((async () => { A.pixel[n] = await load(`assets/pixel/${n}.png`); })());
+  jobs.push((async () => { A.clean.logo = await load('assets/logo-mark.svg'); })());
+  await Promise.all(jobs);
+  if (A.clean.logo && A.pixel.drone) A.pixel.logoPix = pixelLogo(A.clean.logo, Math.round(A.pixel.drone.width * META.pixel.logo[2]));
+  for (const n of ['aul', 'eagle1', 'scene']) HAVE[n] = !!(A.clean[n] && (!SHOW_PIXEL || A.pixel[n]));
+  buildProfiles(A); reset('demo');
+  const Rc = { ctx: document.getElementById('clean').getContext('2d'), u: 0.5, k: 1, snap: false };
+  const Rp = { ctx: document.getElementById('pixel').getContext('2d'), u: 2, k: 0.5, snap: true };
+  playBtn.disabled = false; playBtn.textContent = 'Играть';
   const down = e => { held = true; if (screen === 'play' && e.cancelable && e.type !== 'keydown') e.preventDefault(); };
   const up = () => { held = false; };
   addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -562,7 +568,7 @@ function pixelLogo(svg, wpx) {
     else if (a === 'start') { reset('demo'); show('start'); }
     else if (a === 'promo' || a === 'steps') show(a);
     else if (a === 'copy') { try { navigator.clipboard.writeText('DZYUBA8000').catch(() => {}); } catch (e) {} b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Скопировать'; }, 1600); }
-    else if (a === 'app') { b.textContent = 'На стенде ссылки нет'; setTimeout(() => { b.textContent = 'Открыть приложение'; }, 1600); }
+    else if (a === 'app') { b.textContent = 'Ссылки пока нет'; setTimeout(() => { b.textContent = 'Открыть приложение'; }, 1600); }
   });
   $('wipe').addEventListener('click', () => { try { ['bank', 'best', 'claimed'].forEach(k => localStorage.removeItem('dz-' + k)); } catch (e) {} location.href = location.pathname + (SHOW_PIXEL ? '?pixel' : ''); });
   let last = performance.now();
