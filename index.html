@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Дзюбалёт</title>
+<style>
+html,body{margin:0;background:#0d0f13;color:#e9ecef;font-family:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif}
+.wrap{display:flex;gap:28px;justify-content:center;align-items:flex-start;padding:20px 12px 8px}
+figure{margin:0;text-align:center}
+.stage{position:relative;width:min(360px,92vw);aspect-ratio:9/16;border-radius:14px;overflow:hidden;container-type:inline-size;background:#000}
+canvas{display:block;width:100%;aspect-ratio:9/16;touch-action:none;user-select:none}
+#pixel{image-rendering:pixelated;width:min(360px,45vw);border-radius:14px}
+figcaption{margin-top:10px;font-size:15px;color:#27DB55;font-weight:600}
+p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-width:720px;padding:0 12px}
+.tools{text-align:center;margin:0 0 24px}
+.tools button{background:none;border:1px solid #2c3038;color:#9aa3ad;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+
+/* Экраны поверх игры. --u — один пиксель макета шириной 360, всё тянется вместе с телефоном. */
+.ui{position:absolute;inset:0;--u:calc(100cqw/360);font-family:"DIN Condensed","Arial Narrow",Impact,"Helvetica Neue",sans-serif;font-weight:700;text-transform:uppercase;color:#fff;text-align:left;line-height:1}
+.ui[data-screen=play]{pointer-events:none}
+.scr{position:absolute;inset:0;display:none;flex-direction:column}
+.ui[data-screen=start] .start,.ui[data-screen=result] .result,.ui[data-screen=promo] .promo,.ui[data-screen=steps] .steps{display:flex}
+.ui img{display:block}
+.brand{position:absolute;left:calc(16*var(--u));top:calc(16*var(--u));width:calc(82*var(--u));border-radius:calc(4*var(--u))}
+.age{position:absolute;right:calc(16*var(--u));top:calc(18*var(--u));font-size:calc(17*var(--u));color:#fff;background:rgba(24,26,31,.72);padding:calc(5*var(--u)) calc(8*var(--u)) calc(2*var(--u));border-radius:calc(8*var(--u))}
+.sheet{position:relative;margin-top:auto;background:#181A1F;border-radius:calc(28*var(--u)) calc(28*var(--u)) 0 0;padding:calc(20*var(--u)) calc(18*var(--u)) calc(20*var(--u));display:flex;flex-direction:column;gap:calc(14*var(--u))}
+.btn{appearance:none;border:0;cursor:pointer;font:inherit;text-transform:uppercase;border-radius:calc(28*var(--u));height:calc(56*var(--u));font-size:calc(28*var(--u));padding-top:calc(5*var(--u));width:100%}
+.btn.primary{background:#27DB55;color:#181A1F}
+.btn.primary:active{background:#B5FA0B}
+.btn.ghost{background:none;color:#9aa3ad;height:calc(34*var(--u));font-size:calc(19*var(--u));margin-top:calc(-6*var(--u))}
+.bank{display:flex;flex-direction:column;gap:calc(7*var(--u));font-size:calc(17*var(--u));color:#c9ced6}
+.bar{height:calc(8*var(--u));border-radius:calc(4*var(--u));background:#2c3038;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#B5FA0B,#27DB55)}
+
+/* старт */
+.cover{position:relative;flex:1;min-height:0;margin-bottom:calc(-28*var(--u))}
+.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.game-logo{position:absolute;left:50%;top:calc(56*var(--u));width:calc(312*var(--u));transform:translateX(-50%);filter:drop-shadow(0 calc(4*var(--u)) calc(10*var(--u)) rgba(0,0,0,.35))}
+.title{position:absolute;left:0;right:0;top:calc(70*var(--u));margin:0;text-align:center;font-size:calc(74*var(--u));font-style:italic;color:#fff;-webkit-text-stroke:calc(3*var(--u)) #181A1F;paint-order:stroke fill;text-shadow:calc(4*var(--u)) calc(5*var(--u)) 0 #27DB55}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(8*var(--u))}
+.tile{background:#23262d;border-radius:calc(16*var(--u));padding:calc(12*var(--u)) calc(8*var(--u)) calc(9*var(--u));display:flex;flex-direction:column;align-items:center;gap:calc(9*var(--u));text-align:center}
+.tile b{font-size:calc(15.5*var(--u));line-height:1.08;color:#e9ecef}
+.tile .pic{height:calc(46*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(4*var(--u))}
+.tile .pic img{height:calc(38*var(--u))}
+.tile .pic img.ball{height:calc(32*var(--u))}
+.chip8{width:calc(48*var(--u));height:calc(48*var(--u));border-radius:50%;object-fit:cover;transform:scale(1.02)}
+.key{display:block;font-size:calc(15*var(--u));color:#181A1F;background:#e9ecef;border-radius:calc(7*var(--u));padding:calc(9*var(--u)) calc(12*var(--u)) calc(5*var(--u));box-shadow:0 calc(4*var(--u)) 0 #8d949e}
+.tap{display:block;width:calc(30*var(--u));height:calc(30*var(--u));border-radius:50%;background:#27DB55;box-shadow:0 0 0 calc(6*var(--u)) rgba(39,219,85,.28)}
+
+/* итог */
+.dim{position:absolute;inset:0;background:rgba(13,15,19,.6)}
+.scr h2{margin:0;font-size:calc(40*var(--u));font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:calc(8*var(--u))}
+.stat{background:#23262d;border-radius:calc(16*var(--u));padding:calc(12*var(--u));display:grid;grid-template-columns:auto 1fr;column-gap:calc(10*var(--u));align-items:center}
+.stat img{height:calc(38*var(--u));grid-row:span 2}
+.stat b{font-size:calc(34*var(--u));padding-top:calc(4*var(--u))}
+.stat span{font-size:calc(14*var(--u));color:#9aa3ad}
+.best{font-size:calc(16*var(--u));color:#9aa3ad;margin-top:calc(-6*var(--u))}
+
+/* фрибет и шаги */
+.solid{background:radial-gradient(120% 60% at 50% 22%,#1f5a31 0%,#181A1F 62%);align-items:center;padding:calc(64*var(--u)) calc(22*var(--u)) calc(22*var(--u));gap:calc(14*var(--u));box-sizing:border-box;text-align:center}
+.chip-big{width:calc(190*var(--u));height:calc(190*var(--u));border-radius:50%;object-fit:cover;margin-top:calc(6*var(--u))}
+.solid h2{font-size:calc(52*var(--u))}
+.sub{margin:0;font-size:calc(19*var(--u));line-height:1.12;color:#c9ced6;max-width:calc(280*var(--u))}
+.code{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));width:100%;box-sizing:border-box;background:#f1ede2;color:#181A1F;border-radius:calc(28*var(--u));padding:calc(8*var(--u)) calc(8*var(--u)) calc(8*var(--u)) calc(22*var(--u));margin-top:auto}
+.code span{font-size:calc(30*var(--u));letter-spacing:.06em;padding-top:calc(5*var(--u))}
+.copy{appearance:none;border:0;cursor:pointer;font:inherit;text-transform:uppercase;background:#181A1F;color:#fff;border-radius:calc(22*var(--u));height:calc(42*var(--u));padding:calc(4*var(--u)) calc(16*var(--u)) 0;font-size:calc(18*var(--u))}
+.steps ol{list-style:none;margin:calc(6*var(--u)) 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:calc(10*var(--u));text-align:left}
+.steps li{background:#23262d;border-radius:calc(18*var(--u));padding:calc(14*var(--u));display:flex;gap:calc(14*var(--u));align-items:center}
+.steps li i{flex:none;width:calc(44*var(--u));height:calc(44*var(--u));border-radius:50%;background:#27DB55;color:#181A1F;font-style:normal;font-size:calc(28*var(--u));display:flex;align-items:center;justify-content:center;padding-top:calc(4*var(--u));box-sizing:border-box}
+.steps li b{display:block;font-size:calc(24*var(--u))}
+.steps li span{display:block;font-size:calc(16*var(--u));color:#9aa3ad;margin-top:calc(3*var(--u))}
+.steps li span.c{color:#B5FA0B;letter-spacing:.06em;font-size:calc(20*var(--u))}
+.steps .btn.primary{margin-top:auto}
+.start .cover{position:absolute;inset:0;margin:0}
+.start .cover-img{object-position:50% 0}
+.start .sheet{background:none;border-radius:0;padding:0 calc(14*var(--u)) calc(18*var(--u));gap:calc(9*var(--u))}
+.start .tile{background:rgba(24,26,31,.9);border-radius:calc(14*var(--u));padding:calc(8*var(--u)) calc(6*var(--u)) calc(7*var(--u));gap:calc(5*var(--u))}
+.start .tile b{font-size:calc(13.5*var(--u));line-height:1.05}
+.start .tile .pic{height:calc(32*var(--u))}
+.start .tile .pic img{height:calc(28*var(--u))}
+.start .tile .pic img.ball{height:calc(24*var(--u))}
+.start .chip8{width:calc(34*var(--u));height:calc(34*var(--u))}
+.start .key{font-size:calc(13*var(--u));padding:calc(7*var(--u)) calc(10*var(--u)) calc(3*var(--u));box-shadow:0 calc(3*var(--u)) 0 #8d949e}
+.start .tap{width:calc(20*var(--u));height:calc(20*var(--u));box-shadow:0 0 0 calc(5*var(--u)) rgba(39,219,85,.28)}
+.start .bank{background:rgba(24,26,31,.9);border-radius:calc(14*var(--u));padding:calc(9*var(--u)) calc(12*var(--u)) calc(6*var(--u));gap:calc(5*var(--u));font-size:calc(14*var(--u));color:#e9ecef}
+.start .bank .bar{height:calc(6*var(--u))}
+.start .btn.primary{order:2;height:calc(52*var(--u));box-shadow:0 calc(4*var(--u)) 0 rgba(24,26,31,.35)}
+.start .btn.ghost{background:rgba(24,26,31,.9);color:#fff;margin:0;border-radius:calc(14*var(--u));order:1}
+.start .sheet.claimed .bank{display:none}
+@media (max-width:520px){   /* телефон: игра во всю ширину, без рамки */
+  .wrap{padding:0}
+  .stage{width:min(100vw,calc(100dvh*9/16));border-radius:0}
+  figcaption{display:none}
+  p.note{font-size:13px;margin-top:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <figure>
+    <div class="stage">
+      <canvas id="clean" width="720" height="1280"></canvas>
+      <div class="ui" id="ui" data-screen="start">
+        <section class="scr start">
+          <div class="cover">
+            <img class="cover-img" src="assets/cover.jpg" alt="" onerror="this.remove()">
+            <img class="brand" src="assets/logo-full.svg" alt="Лига Ставок">
+            <span class="age">18+</span>
+            <img class="game-logo" src="assets/game-logo.png" alt="Дзюбалёт" onerror="this.outerHTML='&lt;h1 class=title&gt;Дзюбалёт&lt;/h1&gt;'">
+          </div>
+          <div class="sheet" id="startSheet">
+            <div class="tiles">
+              <div class="tile"><span class="pic" id="hintPic"></span><b id="hintText"></b></div>
+              <div class="tile"><span class="pic"><img class="ball" src="assets/clean/ball.png" alt=""><img src="assets/clean/c500.png" alt=""></span><b>Собирай мячи и фишки</b></div>
+              <div class="tile"><span class="pic"><img class="chip8" src="assets/chip-8000.png" alt=""></span><b>Набери 8000: фрибет твой</b></div>
+            </div>
+            <div class="bank"><div class="bar"><i id="bankBar"></i></div><span id="bankText"></span></div>
+            <button class="btn primary" data-act="play">Играть</button>
+            <button class="btn ghost" data-act="promo" id="myCode" hidden>Мой промокод</button>
+          </div>
+        </section>
+        <section class="scr result">
+          <div class="dim"></div>
+          <div class="sheet">
+            <h2>Полёт окончен</h2>
+            <div class="stats">
+              <div class="stat"><img src="assets/clean/ball.png" alt=""><b id="rBalls">0</b><span>мячей</span></div>
+              <div class="stat"><img src="assets/clean/c500.png" alt=""><b id="rChips">+0</b><span>фишек за полёт</span></div>
+            </div>
+            <div class="best" id="rBest"></div>
+            <div class="bank"><div class="bar"><i id="rBar"></i></div><span id="rText"></span></div>
+            <button class="btn primary" data-act="play">Ещё раз</button>
+            <button class="btn ghost" data-act="start">На старт</button>
+          </div>
+        </section>
+        <section class="scr promo solid">
+          <img class="brand" src="assets/logo-full.svg" alt="Лига Ставок">
+          <img class="chip-big" src="assets/chip-8000.png" alt="">
+          <h2>Фрибет твой</h2>
+          <p class="sub">Фрибет до 8000 после регистрации в Лиге Ставок</p>
+          <div class="code"><span>DZYUBA8000</span><button class="copy" data-act="copy">Скопировать</button></div>
+          <button class="btn primary" data-act="steps">Как забрать</button>
+        </section>
+        <section class="scr steps solid">
+          <img class="brand" src="assets/logo-full.svg" alt="Лига Ставок">
+          <h2>Как забрать фрибет</h2>
+          <ol>
+            <li><i>1</i><div><b>Скачай приложение</b><span>Лига Ставок, ссылка ниже</span></div></li>
+            <li><i>2</i><div><b>Зарегистрируйся</b><span>Новый аккаунт в приложении</span></div></li>
+            <li><i>3</i><div><b>Введи промокод</b><span class="c">DZYUBA8000</span></div></li>
+          </ol>
+          <button class="btn primary" data-act="app">Открыть приложение</button>
+          <button class="btn ghost" data-act="play">Играть ещё</button>
+        </section>
+      </div>
+    </div>
+    <figcaption>Дзюбалёт</figcaption>
+  </figure>
+  <figure><canvas id="pixel" width="360" height="640"></canvas><figcaption>Пиксельная графика</figcaption></figure>
+</div>
+<p class="note"><b>Как играть.</b> <span id="howto">Зажми пробел или кнопку мыши: дронолёт набирает высоту. Отпусти: снижается. На телефоне то же самое пальцем по экрану.</span> Облетай башни, скалы и орлов, собирай мячи и фишки. Фишки копятся от полёта к полёту: набери 8000 и забирай фрибет.</p>
+<div class="tools"><button id="wipe">Сбросить прогресс</button></div>
+<script>
+const W = 360, H = 640, DX = 126, BONUS = 8000;
+// Точки втулок винтов и место логотипа — в долях картинки дронолёта. L — полудлина лопасти в единицах мира.
+const META = {
+  clean: { hubs: [[0.038, 0.303], [0.038, 0.622], [0.962, 0.654], [0.962, 0.973]], L: 40, logo: [0.467, 0.832, 0.30] },
+  pixel: { hubs: [[0.042, 0.195], [0.042, 0.47], [0.042, 0.64], [0.042, 0.905], [0.9025, 0.30], [0.9025, 0.58]], L: 36, logo: [0.56, 0.765, 0.40] }
+};
+const NAMES = ['drone', 'ball', 'c100', 'c500', 'c1000', 'tower', 'rock', 'bg', 'scene', 'eagle1', 'eagle2', 'aul'];
+const VAL = { c100: 100, c500: 500, c1000: 1000 };
+const KW = { tower: 128, rock: 240, aul: 280 };            // ширина преград в единицах мира
+// точки корпуса дронолёта для проверки касаний, от центра
+const PTS = [[-80, -15], [-80, 10], [-32, -37], [0, -28], [-46, 29], [0, 36], [42, 33], [80, 13], [80, 36]];
+const PROF = {};                                            // контуры преград: сколько пустоты от края картинки до тела
+const HAVE = {};                                            // какие необязательные картинки есть в обоих стилях
+
+function load(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+
+let world, idle = 99;
+function reset(mode) {
+  world = { mode, t: 0, scroll: 0, y: 300, vy: 0, rot: 0, hold: false, balls: 0, chips: 0, mult: 1, inv: 0, win: 0, over: 0, smile: 0, lastSmile: -9,
+    solids: [], wires: [], eagles: [], marks: [], items: [], pops: [], nextX: 560, n: 0, last: [380, 300] };
+  window.__w = world;
+}
+reset('demo');
+const TOUCH = matchMedia('(pointer: coarse)').matches;   // телефон или компьютер: от этого зависит подсказка
+const KEYS = ['Space', 'ArrowUp', 'KeyW', 'Enter'];
+const SHOW_PIXEL = location.search.includes('pixel');   // пиксельная половина осталась для сравнения: открыть с ?pixel
+
+// ---------- копилка и экраны ----------
+// Фишки копятся между попытками до 8000. Хранится в браузере; для проверки можно открыть с ?bank=7500.
+const store = { get(k, d) { try { const v = localStorage.getItem('dz-' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dz-' + k, v); } catch (e) {} } };
+let bank = store.get('bank', 0), best = store.get('best', 0), claimed = store.get('claimed', 0), screen = 'start', held = false;
+{ const q = new URLSearchParams(location.search).get('bank'); if (q !== null) { bank = Math.max(0, Math.min(BONUS, +q || 0)); claimed = 0; } }
+const $ = id => document.getElementById(id);
+const fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+function show(s) {
+  screen = s; $('ui').dataset.screen = s;
+  const f = (claimed ? 1 : Math.min(1, bank / BONUS)) * 100 + '%';
+  if (s === 'start') {
+    $('bankBar').style.width = f; $('myCode').hidden = !claimed; $('startSheet').classList.toggle('claimed', !!claimed);
+    $('bankText').textContent = claimed ? 'Фрибет получен' : bank ? `Накоплено ${fmt(bank)} из ${fmt(BONUS)}` : `Набери ${fmt(BONUS)} фишек за несколько полётов`;
+  }
+  if (s === 'result') {
+    $('rBalls').textContent = world.balls; $('rChips').textContent = '+' + fmt(world.chips); $('rBest').textContent = 'Рекорд по мячам: ' + best;
+    $('rBar').style.width = f; $('rText').textContent = claimed ? 'Фрибет уже твой' : `До фрибета ещё ${fmt(BONUS - bank)}`;
+  }
+}
+function finish() {   // попытка кончилась: фишки в копилку, показать итог
+  if (!claimed) bank = Math.min(BONUS, bank + world.chips);
+  best = Math.max(best, world.balls); store.set('bank', bank); store.set('best', best);
+  if (!claimed && bank >= BONUS) { claimed = 1; store.set('claimed', 1); reset('demo'); show('promo'); return; }   // добрал ровно на последнем касании
+  show('result');
+}
+
+// сложность растёт с расстоянием: быстрее и уже. В показе без игрока стоит на месте.
+function diff() {
+  const w = world;
+  if (w.mode === 'demo') return { speed: 140, gap: 250 };
+  return { speed: Math.min(250, 140 + w.scroll / 55), gap: Math.max(185, 250 - w.scroll / 90) };
+}
+
+function spawn() {
+  const w = world, { gap } = diff(), x = w.nextX, n = w.n++, r = Math.random();
+  let kind = 'gate';
+  if (n >= 2 && r < 0.24 && HAVE.aul) kind = 'aul'; else if (n >= 3 && r < 0.46) kind = 'wire'; else if (n >= 1 && r < 0.60) kind = 'tall';
+  let px = x, py, chip, adv = 380;
+  if (kind === 'gate') {
+    const t0 = Math.max(90, 305 - gap), top = t0 + Math.random() * (210 - t0), bot = top + gap; py = top + gap / 2;
+    w.solids.push({ k: 'rock', x, y: top }, { k: 'tower', x, y: bot });
+    const q = Math.random(), type = q < 0.5 ? 'c100' : q < 0.82 ? 'c500' : 'c1000';
+    chip = { type, x: x + 6, y: type === 'c100' ? py : (Math.random() < 0.5 ? top + 50 : bot - 50) };
+    w.marks.push({ x, y: py });
+  } else if (kind === 'tall') {
+    const bot = 300 + Math.random() * 45; py = (60 + bot) / 2 + 10;
+    w.solids.push({ k: 'tower', x, y: bot });
+    chip = { type: 'c500', x, y: bot - 46 };
+    w.marks.push({ x, y: py });
+  } else if (kind === 'aul') {
+    const T = 470 + Math.random() * 6, top = Math.min(210, T - gap - 30); py = T - gap / 2 - 20;   // аул стоит на земле, без подставки снизу
+    w.solids.push({ k: 'aul', x, y: T });
+    if (top > 70) w.solids.push({ k: 'rock', x: x + (Math.random() < 0.5 ? -70 : 70), y: top });
+    chip = { type: Math.random() < 0.5 ? 'c500' : 'c1000', x, y: T - 42 };
+    w.marks.push({ x: x - 60, y: py }, { x: x + 60, y: py }); adv = 450;
+  } else {
+    const T = 330 + Math.random() * 80, x2 = x + 260, top = Math.min(210, T - gap); py = T - gap / 2; px = x + 130;
+    w.solids.push({ k: 'tower', x, y: T }, { k: 'tower', x: x2, y: T });
+    w.wires.push({ x1: x, x2, y: T + 4, sag: 22 });
+    if (top > 70) w.solids.push({ k: 'rock', x: px, y: top });
+    chip = { type: 'c1000', x: px, y: T - 22 };
+    w.marks.push({ x, y: py }, { x: px, y: py }, { x: x2, y: py }); adv = 640;
+  }
+  const lx = Math.max(w.last[0], px - 290);
+  if (Math.random() < 0.55) for (let i = 0; i < 3; i++) {
+    const f = (i + 1) / 4, e = f * f * (3 - 2 * f);
+    w.items.push({ type: 'ball', x: lx + (px - lx) * f, y: w.last[1] + (py - w.last[1]) * e, ph: Math.random() * 6 });
+  }
+  w.items.push({ ...chip, ph: Math.random() * 6 });
+  if (HAVE.eagle1 && n >= (w.mode === 'demo' ? 3 : 5) && Math.random() < 0.45)
+    w.eagles.push({ x: x + adv - 150, y0: Math.max(120, Math.min(430, py + (Math.random() - 0.5) * 140)), ph: Math.random() * 6 });
+  w.last = [kind === 'wire' ? x + 260 : px, py]; w.nextX += adv;
+}
+
+function hits() {
+  const w = world;
+  for (const s of w.solids) {
+    const P = PROF[s.k], sx = s.x - w.scroll; if (!P || Math.abs(sx - DX) > P.w / 2 + 90) continue;
+    for (const [ox, oy] of PTS) {
+      const col = Math.round(DX + ox - (sx - P.w / 2)); if (col < 0 || col >= P.w) continue;
+      const d = P.p[col]; if (!isFinite(d)) continue;
+      if (s.k === 'rock' ? w.y + oy < s.y - d - 3 : w.y + oy > s.y + d + 3) return true;
+    }
+  }
+  for (const wi of w.wires) for (const [ox, oy] of PTS) {
+    const u = (DX + ox + w.scroll - wi.x1) / (wi.x2 - wi.x1);
+    if (u > 0 && u < 1 && w.y + oy > wi.y + wi.sag * 4 * u * (1 - u) - 2) return true;
+  }
+  for (const e of w.eagles) for (const [ox, oy] of PTS) {
+    const ex = (DX + ox - (e.x - w.scroll)) / 30, ey = (w.y + oy - e.y) / 13;
+    if (ex * ex + ey * ey < 1) return true;
+  }
+  return false;
+}
+
+function update(dt) {
+  const w = world; w.t += dt; idle += dt;
+  for (const p of w.pops) { p.t += dt; p.y -= 40 * dt; }
+  w.pops = w.pops.filter(p => p.t < 0.9);
+  if (w.mode === 'over') {
+    w.over += dt;   // сначала короткая пауза с грустной миной, потом падение
+    if (w.over > 0.4) { w.vy = Math.min(520, w.vy + 900 * dt); w.y += w.vy * dt; w.rot += dt * 3.2; }
+    if (w.over > 1.1 && screen === 'play') finish();
+    return;
+  }
+  const { speed } = diff(); w.scroll += speed * dt;
+  while (w.nextX - w.scroll < W + 460) spawn();
+  for (const e of w.eagles) { e.x -= 70 * dt; e.y = e.y0 + Math.sin(w.t * 2 + e.ph) * 34; }
+  let hold = held && screen === 'play';
+  if (w.mode === 'demo' || w.mode === 'win') {
+    const m = w.marks.find(m => m.x - w.scroll + 75 > DX);
+    let target = m ? m.y + 8 : 300;
+    const e = w.eagles.find(e => e.x - w.scroll > DX - 60 && e.x - w.scroll < DX + 230 && Math.abs(e.y - target) < 70);
+    if (e) target = e.y + (target < e.y ? -78 : 78);
+    hold = w.y + w.vy * 0.16 > target;
+  }
+  const grace = w.mode === 'play' && w.t < 0.7 && !hold;   // первые мгновения дронолёт висит, пока игрок не взялся
+  w.vy += grace ? -w.vy : (hold ? -1500 : 900) * dt; w.vy = Math.max(-330, Math.min(330, w.vy));
+  w.y += w.vy * dt;
+  if (w.y < 60) { w.y = 60; w.vy = 0; }
+  let hit = !w.inv && w.mode !== 'win' && hits();
+  if (w.y > H - 62) { if (w.mode === 'play') hit = true; else { w.y = H - 62; w.vy = 0; } }
+  w.thrust = hold; w.inv = Math.max(0, w.inv - dt); w.win = Math.max(0, w.win - dt); w.smile = Math.max(0, w.smile - dt);
+  if (hit) {
+    if (w.mode === 'play') { w.mode = 'over'; w.over = 0; w.vy = -200; return; }
+    w.inv = 1.2; w.mult = 1; w.pops.push({ x: DX + 40, y: w.y - 40, txt: 'x1', t: 0, bad: true });
+  }
+  for (const m of w.marks) if (!m.passed && m.x - w.scroll < DX - 90) { m.passed = true; if (!w.inv) w.mult = Math.min(5, Math.round((w.mult + 0.2) * 10) / 10); }
+  for (const it of w.items) {
+    if (it.got) continue;
+    const sx = it.x - w.scroll;
+    if (Math.abs(sx - DX) < 62 && Math.abs(it.y - w.y) < 40) {
+      it.got = true;   // поймал — пилот улыбается в кадр: на фишку всегда, на мяч коротко и только на первый в серии
+      if (it.type !== 'ball') { w.smile = 1.0; w.lastSmile = w.t; } else if (w.t - w.lastSmile > 2.6) { w.smile = 0.45; w.lastSmile = w.t; }
+      if (it.type === 'ball') w.balls++;
+      else { w.chips += VAL[it.type]; w.pops.push({ x: sx, y: it.y - 20, txt: '+' + VAL[it.type], t: 0 });
+        if (!claimed && w.mode === 'play' && bank + w.chips >= BONUS) { w.mode = 'win'; w.winT = 0; w.win = 9; } }
+    }
+  }
+  if (w.mode === 'win') {   // набрал 8000: пара секунд радости и экран с промокодом
+    w.winT += dt; w.smile = 1;
+    if (w.winT > 2 && screen === 'play') { bank = BONUS; claimed = 1; best = Math.max(best, w.balls); store.set('bank', bank); store.set('claimed', 1); store.set('best', best); reset('demo'); show('promo'); return; }
+  }
+  w.solids = w.solids.filter(s => s.x - w.scroll > -260);
+  w.wires = w.wires.filter(s => s.x2 - w.scroll > -100);
+  w.eagles = w.eagles.filter(e => e.x - w.scroll > -100);
+  w.marks = w.marks.filter(m => m.x - w.scroll > -200);
+  w.items = w.items.filter(it => !it.got && it.x - w.scroll > -80);
+}
+
+// ---------- общее рисование ----------
+// R.k — пикселей холста (до общего увеличения) на единицу мира, R.u — единиц мира в пикселе картинки, R.snap — целые пиксели
+function put(R, img, x, y, w, h, sx = 0, sy = 0, sw = img.width, sh = img.height) {
+  let X = x * R.k, Y = y * R.k, Wd = w * R.k, Hd = h * R.k;
+  if (R.snap) { X = Math.round(X); Y = Math.round(Y); Wd = Math.max(1, Math.round(Wd)); Hd = Math.max(1, Math.round(Hd)); }
+  R.ctx.drawImage(img, sx, sy, sw, sh, X, Y, Wd, Hd);
+}
+function tiles(R, img, par, y, h) {
+  const ww = img.width * (h / img.height), s = world.scroll * par, n0 = Math.floor(s / ww), c = R.ctx;
+  for (let n = n0; n < n0 + Math.ceil(W / ww) + 2; n++) {
+    let X = (n * ww - s) * R.k, Wd = ww * R.k, Y = y * R.k, Hd = h * R.k;
+    if (R.snap) { X = Math.round(X); Wd = Math.round(Wd); Y = Math.round(Y); Hd = Math.round(Hd); } else Wd += 0.5;
+    c.save();
+    if (n & 1) { c.translate(X + Wd, Y); c.scale(-1, 1); } else c.translate(X, Y);
+    c.drawImage(img, 0, 0, Wd, Hd); c.restore();
+  }
+}
+function spr(R, img, cx, cy, sx = 1) { const w = img.width * R.u * sx, h = img.height * R.u; put(R, img, cx - w / 2, cy - h / 2, w, h); }
+function backdrop(R, A) {
+  tiles(R, A.bg, 0.25, 0, H);
+  if (A.scene) { const h = 520 * A.scene.height / A.scene.width; tiles(R, A.scene, 0.5, H - h, h); }
+}
+function solids(R, A) {
+  for (const s of world.solids) {
+    const img = A[s.k]; if (!img) continue;
+    const w = img.width * R.u, h = img.height * R.u, x = s.x - world.scroll - w / 2;
+    if (x > W || x + w < 0) continue;
+    if (s.k === 'rock') { put(R, img, x, s.y - h, w, h); if (s.y - h > 0) put(R, img, x, 0, w, s.y - h + 1, 0, 2, img.width, 2); }
+    else { put(R, img, x, s.y, w, h); if (s.y + h < H) put(R, img, x, s.y + h - 1, w, H - s.y - h + 2, 0, img.height - 6, img.width, 3); }
+  }
+}
+// орёл: два кадра, тело держим на одной высоте (в первом кадре крылья вверх, во втором вниз)
+function eagle(R, A, e) {
+  const up = Math.floor(world.t * 6) % 2 === 0, img = up ? A.eagle1 : A.eagle2, h = img.height * R.u;
+  spr(R, img, e.x - world.scroll, up ? e.y + 18 - h / 2 : e.y - 18 + h / 2);
+}
+
+// ---------- чистая иллюстрация ----------
+const FONT = '"DIN Condensed","Arial Narrow",Impact,"Helvetica Neue",sans-serif';
+function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); }
+function drawClean(R, A) {
+  const c = R.ctx, w = world, t = w.t;
+  c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingQuality = 'high'; c.globalAlpha = 1;
+  backdrop(R, A);
+  for (const wi of w.wires) {
+    const a = wi.x1 - w.scroll, b = wi.x2 - w.scroll;
+    c.strokeStyle = '#181A1F'; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(a, wi.y); c.quadraticCurveTo((a + b) / 2, wi.y + wi.sag * 2, b, wi.y); c.stroke();
+  }
+  solids(R, A);
+  for (const it of w.items) {
+    const sx = it.x - w.scroll, img = A[it.type];
+    if (it.type === 'ball') { c.save(); c.translate(sx, it.y + Math.sin(t * 3 + it.ph) * 3); c.rotate(t * 2.2 + it.ph); c.drawImage(img, -img.width / 4, -img.height / 4, img.width / 2, img.height / 2); c.restore(); }
+    else spr(R, img, sx, it.y + Math.sin(t * 3 + it.ph) * 4, Math.max(0.08, Math.abs(Math.cos(t * 2.6 + it.ph))));
+  }
+  if (A.eagle1) for (const e of w.eagles) eagle(R, A, e);
+  // дронолёт
+  const over = w.mode === 'over', M = META.clean;
+  // лицо пилота: врезался — грустная мина, поймал мяч или фишку — улыбка в кадр
+  const d = ((over || w.inv) && A['drone-sad']) || (w.smile && A['drone-smile']) || A.drone, dw = d.width / 2, dh = d.height / 2;
+  c.save(); c.translate(DX + (over && w.over < 0.4 ? Math.sin(t * 70) * 3 : 0), w.y + (over ? 0 : Math.sin(t * 5) * 2.5)); c.rotate(over ? w.rot : Math.max(-1, Math.min(1, w.vy / 330)) * 0.2 + 0.03);
+  if (w.inv && Math.floor(t * 14) % 2) c.globalAlpha = 0.35;
+  c.drawImage(d, -dw / 2, -dh / 2, dw, dh);
+  if (A.logo) { const lw = dw * M.logo[2], lh = lw * A.logo.height / A.logo.width; c.drawImage(A.logo, (M.logo[0] - 0.5) * dw - lw / 2, (M.logo[1] - 0.5) * dh - lh / 2, lw, lh); }
+  M.hubs.forEach((hb, i) => {
+    const hx = (hb[0] - 0.5) * dw, hy = (hb[1] - 0.5) * dh, a = over ? i : t * (w.thrust ? 46 : 34) + i * 1.3, bw = M.L * Math.abs(Math.cos(a));
+    if (!over) { c.fillStyle = 'rgba(255,255,255,.26)'; c.beginPath(); c.ellipse(hx, hy, M.L, 4.5, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#fff'; c.strokeStyle = '#181A1F'; c.lineWidth = 2; rr(c, hx - bw, hy - 3, bw * 2, 6, 3); c.fill(); c.stroke();
+    c.fillStyle = '#181A1F'; c.beginPath(); c.arc(hx, hy, 3.2, 0, 7); c.fill();
+  });
+  c.restore();
+  // всплывашки
+  for (const p of w.pops) { c.globalAlpha = 1 - p.t / 0.9; c.font = '700 26px ' + FONT; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = '#181A1F'; c.strokeText(p.txt, p.x, p.y); c.fillStyle = p.bad ? '#ff5b4d' : '#B5FA0B'; c.fillText(p.txt, p.x, p.y); c.globalAlpha = 1; }
+  // интерфейс: только в полёте, на стартовом экране его нет
+  c.textBaseline = 'middle';
+  if (w.mode === 'demo') return;
+  c.fillStyle = '#181A1F'; rr(c, 12, 12, 100, 40, 20); c.fill();
+  c.drawImage(A.ball, 20, 18, 28, 28 * A.ball.height / A.ball.width);
+  c.fillStyle = '#fff'; c.font = '700 28px ' + FONT; c.textAlign = 'left'; c.fillText(String(w.balls), 56, 35);
+  c.fillStyle = '#27DB55'; rr(c, W - 100, 12, 88, 40, 20); c.fill();
+  c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.fillText('x' + w.mult.toFixed(1), W - 56, 35);
+  c.fillStyle = '#181A1F'; rr(c, 12, 60, W - 24, 32, 16); c.fill();
+  c.drawImage(A.c100, 18, 64, 24, 24 * A.c100.height / A.c100.width);
+  const total = claimed ? BONUS : Math.min(BONUS, bank + (screen === 'play' ? w.chips : 0)), bx = 50, bwd = W - 24 - 50 - 104, f = total / BONUS;
+  c.fillStyle = '#2c3038'; rr(c, bx, 72, bwd, 8, 4); c.fill();
+  if (f > 0) { const g = c.createLinearGradient(bx, 0, bx + bwd, 0); g.addColorStop(0, '#B5FA0B'); g.addColorStop(1, '#27DB55'); c.fillStyle = g; rr(c, bx, 72, Math.max(8, bwd * f), 8, 4); c.fill(); }
+  c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(total + ' / ' + BONUS, W - 24, 77);
+  if (w.mode === 'win') { const py = w.y < 330 ? 430 : 110;   // плашка встаёт там, где не закрывает пилота
+    c.fillStyle = '#27DB55'; rr(c, 40, py, W - 80, 110, 22); c.fill(); c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.font = '700 34px ' + FONT; c.fillText('ФРИБЕТ', W / 2, py + 36); c.font = '700 54px ' + FONT; c.fillText('8000', W / 2, py + 80); }
+  if (w.mode === 'play' && w.t < 3.5) {   // подсказка в первые секунды полёта
+    c.globalAlpha = Math.min(1, (3.5 - w.t) * 2);
+    c.fillStyle = '#181A1F'; rr(c, W / 2 - 150, H - 104, 300, 76, 24); c.fill();
+    c.textAlign = 'center'; c.fillStyle = '#B5FA0B'; c.font = '700 28px ' + FONT; c.fillText(TOUCH ? 'ЗАЖМИ ЭКРАН' : 'ЗАЖМИ ПРОБЕЛ ИЛИ МЫШЬ', W / 2, H - 77);
+    c.fillStyle = '#9aa3ad'; c.font = '700 17px ' + FONT; c.fillText('ЗАЖАЛ: ВВЕРХ. ОТПУСТИЛ: ВНИЗ', W / 2, H - 49);
+    c.globalAlpha = 1;
+  }
+}
+
+// ---------- пиксельная графика ----------
+// Мир рисуется на сетке 180×320 (арт-пиксель = 2 единицы мира), дронолёт и знак на нём — вдвое мельче, чтобы читались лицо и надпись.
+const d3 = s => [0, 1, 2, 3, 4].map(i => s.slice(i * 3, i * 3 + 3));
+const G = { '0': d3('111101101101111'), '1': d3('010110010010111'), '2': d3('111001111100111'), '3': d3('111001111001111'), '4': d3('101101111001001'), '5': d3('111100111001111'),
+  '6': d3('111100111101111'), '7': d3('111001010010010'), '8': d3('111101111101111'), '9': d3('111101111001111'), 'x': d3('000101010101000'), '.': d3('000000000000010'),
+  '/': d3('001001010100100'), '+': d3('000010111010000'), ' ': d3('000000000000000'),
+  'Е': d3('111100110100111'), 'Р': d3('110101110100100'), 'А': d3('010101111101101'), 'З': d3('110001010001110'), 'Л': d3('011101101101101'), 'Т': d3('111010010010010'),
+  'Щ': ['10101', '10101', '10101', '11111', '00001'], 'Ж': ['10101', '10101', '01110', '10101', '10101'], 'М': ['10001', '11011', '10101', '10001', '10001'], 'И': ['1001', '1001', '1011', '1101', '1001'] };
+function ptext(c, s, x, y, sc, col) {
+  c.fillStyle = col;
+  for (const ch of String(s)) { const g = G[ch] || G[' '], n = g[0].length; for (let r = 0; r < 5; r++) for (let i = 0; i < n; i++) if (g[r][i] === '1') c.fillRect(x + i * sc, y + r * sc, sc, sc); x += (n + 1) * sc; }
+}
+const plen = (s, sc) => [...String(s)].reduce((a, ch) => a + ((G[ch] || G[' '])[0].length + 1) * sc, -sc);
+function drawPixel(R, A) {
+  const c = R.ctx, w = world, t = w.t, q = Math.floor(t * 12), over = w.mode === 'over', X = W / 2, Y = H / 2;
+  c.setTransform(2, 0, 0, 2, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = 1;
+  backdrop(R, A);
+  c.fillStyle = '#181A1F';
+  for (const wi of w.wires) for (let px = Math.round((wi.x1 - w.scroll) / 2); px <= Math.round((wi.x2 - w.scroll) / 2); px++) {
+    const u = (px * 2 + w.scroll - wi.x1) / (wi.x2 - wi.x1); if (u >= 0 && u <= 1) c.fillRect(px, Math.round((wi.y + wi.sag * 4 * u * (1 - u)) / 2), 1, 1);
+  }
+  solids(R, A);
+  for (const it of w.items) {
+    const sx = it.x - w.scroll, img = A[it.type], ph = Math.floor(it.ph), bob = ((q >> 2) + ph) % 2 ? 2 : -2;
+    if (it.type === 'ball') spr(R, img, sx, it.y + bob); else spr(R, img, sx, it.y + bob, [1, 0.7, 0.25, 0.7][((q >> 1) + ph) % 4]);
+  }
+  if (A.eagle1) for (const e of w.eagles) eagle(R, A, e);
+  // дронолёт: три кадра наклона, в падении крутится
+  const M = META.pixel, st = over ? '' : w.vy < -110 ? 'up' : w.vy > 150 ? 'down' : '', d = A['drone' + (st ? '-' + st : '')] || A.drone;
+  const th = (over ? -w.rot * 180 / Math.PI : st === 'up' ? 9 : st === 'down' ? -9 : 0) * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+  const cx = Math.round(DX / 2), cy = Math.round((w.y + (!over && (q >> 1) % 2 ? 2 : 0)) / 2), dw = d.width / 2, dh = d.height / 2;
+  if (!(w.inv && q % 2)) {
+    if (over) { c.save(); c.translate(cx, cy); c.rotate(-th); c.drawImage(d, -dw / 2, -dh / 2, dw, dh); c.restore(); }
+    else c.drawImage(d, cx - dw / 2, cy - dh / 2, dw, dh);
+    const rot = (fx, fy) => { const x = (fx - 0.5) * dw, y = (fy - 0.5) * dh; return [Math.round((cx + x * cs + y * sn) * 2) / 2, Math.round((cy - x * sn + y * cs) * 2) / 2]; };
+    if (A.logoPix) { const [lx, ly] = rot(M.logo[0], M.logo[1]), lw = A.logoPix.width / 2, lh = A.logoPix.height / 2; c.save(); c.translate(lx, ly); c.rotate(-th); c.drawImage(A.logoPix, -lw / 2, -lh / 2, lw, lh); c.restore(); }
+    M.hubs.forEach((hb, i) => {
+      const [hx, hy] = rot(hb[0], hb[1]), L = Math.round(M.L / 2), bw = over ? L : [L, Math.round(L * 0.6), 1, Math.round(L * 0.6)][(Math.floor(t * (w.thrust ? 20 : 14)) + i) % 4];
+      c.fillStyle = '#181A1F'; c.fillRect(hx - bw - 0.5, hy - 1.5, bw * 2 + 1, 3);
+      c.fillStyle = '#fff'; c.fillRect(hx - bw, hy - 1, bw * 2, 2);
+    });
+  }
+  for (const p of w.pops) ptext(c, p.txt, Math.round(p.x / 2) - plen(p.txt, 2) / 2, Math.round(p.y / 2), 2, p.bad ? '#ff5b4d' : '#B5FA0B');
+  // интерфейс
+  c.fillStyle = '#181A1F'; c.fillRect(6, 6, 50, 20);
+  c.drawImage(A.ball, 9, 16 - (A.ball.height >> 1)); ptext(c, w.balls, 28, 11, 2, '#fff');
+  c.fillStyle = '#27DB55'; c.fillRect(X - 50, 6, 44, 20); const ms = 'x' + w.mult.toFixed(1); ptext(c, ms, X - 28 - plen(ms, 2) / 2, 11, 2, '#181A1F');
+  c.fillStyle = '#181A1F'; c.fillRect(6, 30, X - 12, 16);
+  c.drawImage(A.c100, 9, 32, 12, 12);
+  const bx = 26, bwd = 84, f = w.chips / BONUS;
+  c.fillStyle = '#2c3038'; c.fillRect(bx, 36, bwd, 4);
+  c.fillStyle = '#27DB55'; c.fillRect(bx, 36, Math.round(bwd * f), 4); c.fillStyle = '#B5FA0B'; c.fillRect(bx, 36, Math.round(bwd * f), 1);
+  const cs2 = w.chips + '/' + BONUS; ptext(c, cs2, X - 10 - plen(cs2, 1), 36, 1, '#fff');
+  if (w.win) { c.fillStyle = '#181A1F'; c.fillRect(28, 124, 124, 58); c.fillStyle = '#27DB55'; c.fillRect(30, 126, 120, 54); ptext(c, '8000', 90 - plen('8000', 6) / 2, 138, 6, '#181A1F'); }
+  if (w.mode === 'demo' && Math.floor(t * 1.6) % 2 === 0) {
+    const s = 'ЖМИ И ЛЕТИ'; c.fillStyle = '#181A1F'; c.fillRect(X / 2 - plen(s, 2) / 2 - 8, Y - 40, plen(s, 2) + 16, 22); ptext(c, s, X / 2 - plen(s, 2) / 2, Y - 34, 2, '#B5FA0B');
+  }
+  if (over && w.over > 1.1) {
+    c.fillStyle = 'rgba(13,15,19,.55)'; c.fillRect(0, 0, X, Y);
+    c.fillStyle = '#181A1F'; c.fillRect(22, 107, X - 44, 102);
+    c.drawImage(A.ball, 40, 121); ptext(c, w.balls, 64, 121, 3, '#fff');
+    c.drawImage(A.c100, 38, 144); ptext(c, w.chips, 64, 147, 3, '#B5FA0B');
+    const s = 'ЕЩЕ РАЗ'; c.fillStyle = '#27DB55'; c.fillRect(34, 175, X - 68, 24); ptext(c, s, X / 2 - plen(s, 2) / 2, 182, 2, '#181A1F');
+  }
+}
+
+// ---------- контуры преград ----------
+// Для каждой колонки картинки: сколько пустых единиц от края до тела (у башни и аула — сверху, у скалы — снизу).
+// Берём больший из двух стилей, чтобы касание засчитывалось, только когда задело в обеих манерах.
+function profile(img, w, fromBottom) {
+  const h = Math.round(w * img.height / img.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+  const a = g.getImageData(0, 0, w, h).data, p = new Float32Array(w).fill(Infinity);
+  for (let x = 0; x < w; x++) for (let i = 0; i < h; i++) { const y = fromBottom ? h - 1 - i : i; if (a[(y * w + x) * 4 + 3] > 100) { p[x] = i; break; } }
+  return p;
+}
+function buildProfiles(A) {
+  for (const k of Object.keys(KW)) {
+    const w = KW[k], ps = [];
+    try { for (const s of ['clean', 'pixel']) if (A[s][k]) ps.push(profile(A[s][k], w, k === 'rock')); } catch (e) { ps.length = 0; }
+    if (!ps.length) ps.push(new Float32Array(w).map((_, x) => Math.abs(x - w / 2) < w * 0.36 ? 6 : Infinity));   // запасной прямоугольник
+    PROF[k] = { w, p: new Float32Array(w).map((_, x) => Math.max(...ps.map(p => p[x]))) };
+  }
+}
+function pixelLogo(svg, wpx) {
+  const cv = document.createElement('canvas'); cv.width = wpx; cv.height = Math.round(wpx * svg.height / svg.width);
+  const g = cv.getContext('2d'); g.drawImage(svg, 0, 0, cv.width, cv.height);
+  try { const d = g.getImageData(0, 0, cv.width, cv.height); for (let i = 0; i < d.data.length; i += 4) { const on = d.data[i + 3] > 96; d.data[i] = 24; d.data[i + 1] = 26; d.data[i + 2] = 31; d.data[i + 3] = on ? 255 : 0; } g.putImageData(d, 0, 0); } catch (e) {}
+  return cv;
+}
+
+// ---------- запуск ----------
+(async () => {
+  const A = { clean: {}, pixel: {} };
+  await Promise.all(['clean', 'pixel'].flatMap(s => NAMES.map(async n => { A[s][n] = await load(`assets/${s}/${n}.png`); })));
+  A.pixel['drone-up'] = await load('assets/pixel/drone-up.png'); A.pixel['drone-down'] = await load('assets/pixel/drone-down.png');
+  A.clean.logo = await load('assets/logo-mark.svg');
+  for (const f of ['drone-smile', 'drone-sad']) A.clean[f] = await load(`assets/clean/${f}.png`);
+  if (!SHOW_PIXEL) document.getElementById('pixel').parentElement.style.display = 'none';
+  if (A.clean.logo && A.pixel.drone) A.pixel.logoPix = pixelLogo(A.clean.logo, Math.round(A.pixel.drone.width * META.pixel.logo[2]));
+  for (const n of ['aul', 'eagle1', 'scene']) HAVE[n] = !!(A.clean[n] && A.pixel[n]);
+  buildProfiles(A); reset('demo');
+  const Rc = { ctx: document.getElementById('clean').getContext('2d'), u: 0.5, k: 1, snap: false };
+  const Rp = { ctx: document.getElementById('pixel').getContext('2d'), u: 2, k: 0.5, snap: true };
+  // подсказка на первой плитке зависит от устройства
+  if (TOUCH) $('howto').textContent = 'Зажми экран пальцем: дронолёт набирает высоту. Отпусти: снижается.';
+  $('hintPic').innerHTML = TOUCH ? '<i class="tap"></i>' : '<span class="key">пробел</span>';
+  $('hintText').textContent = TOUCH ? 'Зажми экран: летишь вверх' : 'Зажми пробел: летишь вверх';
+  show('start');
+  const down = e => { held = true; if (screen === 'play' && e.cancelable && e.type !== 'keydown') e.preventDefault(); };
+  const up = () => { held = false; };
+  addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('keydown', e => {
+    if (!KEYS.includes(e.code)) return; e.preventDefault(); if (e.repeat) return;
+    if (screen === 'play') return down(e);
+    if (e.code === 'Space' || e.code === 'Enter') { const b = document.querySelector(`.ui .${screen} .primary`); if (b) { b.click(); held = true; } }
+  });
+  addEventListener('keyup', e => { if (KEYS.includes(e.code)) up(); });
+  $('ui').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a === 'play') { reset('play'); show('play'); }
+    else if (a === 'start') { reset('demo'); show('start'); }
+    else if (a === 'promo' || a === 'steps') show(a);
+    else if (a === 'copy') { try { navigator.clipboard.writeText('DZYUBA8000').catch(() => {}); } catch (e) {} b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Скопировать'; }, 1600); }
+    else if (a === 'app') { b.textContent = 'На стенде ссылки нет'; setTimeout(() => { b.textContent = 'Открыть приложение'; }, 1600); }
+  });
+  $('wipe').addEventListener('click', () => { try { ['bank', 'best', 'claimed'].forEach(k => localStorage.removeItem('dz-' + k)); } catch (e) {} location.href = location.pathname + (SHOW_PIXEL ? '?pixel' : ''); });
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); if (A.clean.bg) drawClean(Rc, A.clean); if (SHOW_PIXEL && A.pixel.bg && A.pixel.drone) drawPixel(Rp, A.pixel);
+    requestAnimationFrame(frame);
+  }
+  window.__A = A; window.__P = PROF; requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
