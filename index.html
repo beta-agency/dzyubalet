@@ -112,8 +112,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .start .chip8{width:calc(34*var(--u));height:calc(34*var(--u))}
 .start .key{font-size:calc(13*var(--u));padding:calc(7*var(--u)) calc(10*var(--u)) calc(3*var(--u));box-shadow:0 calc(3*var(--u)) 0 #8d949e}
 .start .tap{width:calc(20*var(--u));height:calc(20*var(--u));box-shadow:0 0 0 calc(5*var(--u)) rgba(39,219,85,.28)}
-.start .bank{background:rgba(24,26,31,.9);border-radius:calc(14*var(--u));padding:calc(9*var(--u)) calc(12*var(--u)) calc(6*var(--u));gap:calc(5*var(--u));font-size:calc(14*var(--u));color:#e9ecef}
-.start .bank .bar{height:calc(6*var(--u))}
+.start .bank{background:rgba(24,26,31,.9);border-radius:calc(14*var(--u));padding:calc(9*var(--u)) calc(12*var(--u)) calc(6*var(--u));text-align:center;gap:calc(5*var(--u));font-size:calc(14*var(--u));color:#e9ecef}
 .start .btn.primary{order:2;height:calc(52*var(--u));box-shadow:0 calc(4*var(--u)) 0 rgba(24,26,31,.35)}
 .start .btn.ghost{background:rgba(24,26,31,.9);color:#fff;margin:0;border-radius:calc(14*var(--u));order:1}
 .start .sheet.claimed .bank{display:none}
@@ -142,9 +141,9 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
             <div class="tiles">
               <div class="tile"><span class="pic" id="hintPic"></span><b id="hintText"></b></div>
               <div class="tile"><span class="pic"><img class="ball" src="assets/clean/ball.png" alt=""><img src="assets/clean/c500.png" alt=""></span><b>Собирай мячи и фишки</b></div>
-              <div class="tile"><span class="pic"><img class="chip8" src="assets/chip-8000.png" alt=""></span><b>Набери 8000: фрибет твой</b></div>
+              <div class="tile"><span class="pic"><img class="chip8" src="assets/chip-8000.png" alt=""></span><b>8000 за полёт: фрибет твой</b></div>
             </div>
-            <div class="bank"><div class="bar"><i id="bankBar"></i></div><span id="bankText"></span></div>
+            <div class="bank"><span id="bankText"></span></div>
             <button class="btn primary" data-act="play">Играть</button>
             <button class="btn ghost" data-act="promo" id="myCode" hidden>Мой промокод</button>
           </div>
@@ -214,7 +213,7 @@ function load(src) { return new Promise(r => { const i = new Image(); i.onload =
 
 let world, idle = 99;
 function reset(mode) {
-  world = { mode, t: 0, scroll: 0, y: 300, vy: 0, rot: 0, hold: false, balls: 0, chips: 0, mult: 1, inv: 0, win: 0, over: 0, smile: 0, lastSmile: -9,
+  world = { mode, t: 0, scroll: 0, y: 300, vy: 0, rot: 0, hold: false, balls: 0, chips: mode === 'play' ? head : 0, mult: 1, inv: 0, win: 0, over: 0, smile: 0, lastSmile: -9,
     solids: [], wires: [], eagles: [], marks: [], items: [], pops: [], nextX: 434 + DX, n: 0, last: [254 + DX, 300] };   // до первой преграды одинаково далеко на узком и широком поле
   window.__w = world;
 }
@@ -222,29 +221,27 @@ reset('demo');
 const KEYS = ['Space', 'ArrowUp', 'KeyW', 'Enter'];
 
 // ---------- копилка и экраны ----------
-// Фишки копятся между попытками до 8000. Хранится в браузере; для проверки можно открыть с ?bank=7500.
+// 8000 надо набрать за один полёт: каждый полёт счёт идёт с нуля. В браузере хранятся только рекорды и отметка о фрибете; для проверки можно открыть с ?bank=7500 (полёт начнётся с этой суммы).
 const store = { get(k, d) { try { const v = localStorage.getItem('dz-' + k); return v === null ? d : +v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('dz-' + k, v); } catch (e) {} } };
-let bank = store.get('bank', 0), best = store.get('best', 0), claimed = store.get('claimed', 0), screen = 'start', held = false;
-{ const q = new URLSearchParams(location.search).get('bank'); if (q !== null) { bank = Math.max(0, Math.min(BONUS, +q || 0)); claimed = 0; } }
+let head = 0, topRun = store.get('top', 0), best = store.get('best', 0), claimed = store.get('claimed', 0), screen = 'start', held = false;
+try { localStorage.removeItem('dz-bank'); } catch (e) {}   // прежняя копилка между полётами отменена
+{ const q = new URLSearchParams(location.search).get('bank'); if (q !== null) { head = Math.max(0, Math.min(BONUS - 100, +q || 0)); claimed = 0; } }
 const $ = id => document.getElementById(id);
 const fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
 function show(s) {
   screen = s; $('ui').dataset.screen = s;
-  const f = (claimed ? 1 : Math.min(1, bank / BONUS)) * 100 + '%';
   if (s === 'start') {
-    $('bankBar').style.width = f; $('myCode').hidden = !claimed; $('startSheet').classList.toggle('claimed', !!claimed);
-    $('bankText').textContent = claimed ? 'Фрибет получен' : bank ? `Накоплено ${fmt(bank)} из ${fmt(BONUS)}` : `Набери ${fmt(BONUS)} фишек за несколько полётов`;
+    $('myCode').hidden = !claimed; $('startSheet').classList.toggle('claimed', !!claimed);
+    $('bankText').textContent = topRun ? `Лучший полёт: ${fmt(topRun)} из ${fmt(BONUS)}. Нужно за один раз` : `Набери ${fmt(BONUS)} фишек за один полёт`;
   }
   if (s === 'result') {
-    $('rBalls').textContent = world.balls; $('rChips').textContent = '+' + fmt(world.chips); $('rBest').textContent = 'Рекорд по мячам: ' + best;
-    $('rBar').style.width = f; $('rText').textContent = claimed ? 'Фрибет твой: осталось активировать' : `До фрибета ещё ${fmt(BONUS - bank)}`;
+    $('rBalls').textContent = world.balls; $('rChips').textContent = fmt(world.chips); $('rBest').textContent = 'Рекорд по мячам: ' + best;
+    $('rBar').style.width = (claimed ? 1 : Math.min(1, world.chips / BONUS)) * 100 + '%'; $('rText').textContent = claimed ? 'Фрибет твой: осталось активировать' : `Не хватило ${fmt(BONUS - world.chips)}. Новый полёт с нуля`;
     $('rAlt').textContent = claimed ? 'Активировать фрибет' : 'На старт'; $('rAlt').dataset.act = claimed ? 'promo' : 'start';
   }
 }
-function finish() {   // попытка кончилась: фишки в копилку, показать итог
-  if (!claimed) bank = Math.min(BONUS, bank + world.chips);
-  best = Math.max(best, world.balls); store.set('bank', bank); store.set('best', best);
-  if (!claimed && bank >= BONUS) { claimed = 1; store.set('claimed', 1); reset('demo'); show('promo'); return; }   // добрал ровно на последнем касании
+function finish() {   // попытка кончилась: фишки сгорают, остаются только рекорды
+  best = Math.max(best, world.balls); topRun = Math.max(topRun, Math.min(BONUS, world.chips)); store.set('best', best); store.set('top', topRun);
   show('result');
 }
 
@@ -377,12 +374,12 @@ function update(dt) {
       if (it.type !== 'ball') { w.smile = 1.0; w.lastSmile = w.t; } else if (w.t - w.lastSmile > 2.6) { w.smile = 0.45; w.lastSmile = w.t; }
       if (it.type === 'ball') w.balls++;
       else { w.chips += VAL[it.type]; w.pops.push({ x: sx, y: it.y - 20, txt: '+' + VAL[it.type], t: 0 });
-        if (!claimed && w.mode === 'play' && bank + w.chips >= BONUS) { w.mode = 'win'; w.winT = 0; w.win = 9; } }
+        if (!claimed && w.mode === 'play' && w.chips >= BONUS) { w.mode = 'win'; w.winT = 0; w.win = 9; } }
     }
   }
   if (w.mode === 'win') {   // набрал 8000: пара секунд радости и экран с промокодом
     w.winT += dt; w.smile = 1;
-    if (w.winT > 1.6 && screen === 'play') { bank = BONUS; claimed = 1; best = Math.max(best, w.balls); store.set('bank', bank); store.set('claimed', 1); store.set('best', best); reset('demo'); show('promo'); return; }
+    if (w.winT > 1.6 && screen === 'play') { claimed = 1; topRun = BONUS; best = Math.max(best, w.balls); store.set('claimed', 1); store.set('top', topRun); store.set('best', best); reset('demo'); show('promo'); return; }
   }
   w.solids = w.solids.filter(s => s.x - w.scroll > -260);
   w.wires = w.wires.filter(s => s.x2 - w.scroll > -100);
@@ -474,7 +471,7 @@ function drawClean(R, A) {
   c.fillStyle = '#181A1F'; c.textAlign = 'center'; c.fillText('x' + w.mult.toFixed(1), HW - 56, 35);
   c.fillStyle = '#181A1F'; rr(c, 12, 60, HW - 24, 32, 16); c.fill();
   c.drawImage(A.c100, 18, 64, 24, 24 * A.c100.height / A.c100.width);
-  const total = claimed ? BONUS : Math.min(BONUS, bank + (screen === 'play' ? w.chips : 0)), bx = 50, bwd = HW - 24 - 50 - 104, f = total / BONUS;
+  const total = claimed ? BONUS : Math.min(BONUS, w.mode === 'demo' ? 0 : w.chips), bx = 50, bwd = HW - 24 - 50 - 104, f = total / BONUS;
   c.fillStyle = '#2c3038'; rr(c, bx, 72, bwd, 8, 4); c.fill();
   if (f > 0) { const g = c.createLinearGradient(bx, 0, bx + bwd, 0); g.addColorStop(0, '#B5FA0B'); g.addColorStop(1, '#27DB55'); c.fillStyle = g; rr(c, bx, 72, Math.max(8, bwd * f), 8, 4); c.fill(); }
   c.fillStyle = '#fff'; c.font = '700 20px ' + FONT; c.textAlign = 'right'; c.fillText(claimed ? 'ФРИБЕТ ТВОЙ' : total + ' / ' + BONUS, HW - 24, 77);
@@ -618,7 +615,7 @@ function pixelLogo(svg, wpx) {
     else if (a === 'copy') { try { navigator.clipboard.writeText('DZYUBA8000').catch(() => {}); } catch (e) {} b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Скопировать'; }, 1600); }
     else if (a === 'app') { b.textContent = 'Ссылки пока нет'; setTimeout(() => { b.textContent = 'Открыть приложение'; }, 1600); }
   });
-  $('wipe').addEventListener('click', () => { try { ['bank', 'best', 'claimed'].forEach(k => localStorage.removeItem('dz-' + k)); } catch (e) {} location.href = location.pathname + (SHOW_PIXEL ? '?pixel' : ''); });
+  $('wipe').addEventListener('click', () => { try { ['bank', 'best', 'claimed', 'top'].forEach(k => localStorage.removeItem('dz-' + k)); } catch (e) {} location.href = location.pathname + (SHOW_PIXEL ? '?pixel' : ''); });
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
