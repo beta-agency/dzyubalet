@@ -45,7 +45,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .tile .pic{height:calc(46*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(4*var(--u))}
 .tile .pic img{height:calc(38*var(--u))}
 .tile .pic img.ball{height:calc(32*var(--u))}
-.chip8{width:calc(48*var(--u));height:calc(48*var(--u));border-radius:50%;object-fit:cover;transform:scale(1.02)}
+.chip8{width:calc(48*var(--u));height:calc(48*var(--u));object-fit:contain}
 .key{display:block;font-size:calc(15*var(--u));color:#181A1F;background:#e9ecef;border-radius:calc(7*var(--u));padding:calc(9*var(--u)) calc(12*var(--u)) calc(5*var(--u));box-shadow:0 calc(4*var(--u)) 0 #8d949e}
 .tap{display:block;width:calc(30*var(--u));height:calc(30*var(--u));border-radius:50%;background:#27DB55;box-shadow:0 0 0 calc(6*var(--u)) rgba(39,219,85,.28)}
 
@@ -61,7 +61,7 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 
 /* фрибет и шаги */
 .solid{background:radial-gradient(120% 60% at 50% 22%,#1f5a31 0%,#181A1F 62%);align-items:center;padding:calc(64*var(--u)) calc(22*var(--u)) calc(22*var(--u));gap:calc(14*var(--u));box-sizing:border-box;text-align:center}
-.chip-big{width:calc(160*var(--u));height:calc(160*var(--u));border-radius:50%;object-fit:cover;margin-top:calc(6*var(--u))}
+.chip-big{width:calc(200*var(--u));height:calc(200*var(--u));object-fit:contain;filter:drop-shadow(0 calc(8*var(--u)) calc(22*var(--u)) rgba(39,219,85,.45));margin-top:calc(6*var(--u))}
 .solid h2{font-size:calc(52*var(--u))}
 .sub{margin:0;font-size:calc(19*var(--u));line-height:1.12;color:#c9ced6;max-width:calc(280*var(--u))}
 .code{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));width:100%;box-sizing:border-box;background:#f1ede2;color:#181A1F;border-radius:calc(28*var(--u));padding:calc(8*var(--u)) calc(8*var(--u)) calc(8*var(--u)) calc(22*var(--u));margin-top:auto}
@@ -84,7 +84,8 @@ p.note{margin:6px auto 10px;text-align:center;font-size:14px;color:#9aa3ad;max-w
 .stage.wide .scr{left:50%;right:auto;width:calc(360*var(--u));transform:translateX(-50%)}
 .stage.wide .scr.ready{left:0;width:100%;transform:none}
 .stage.wide .scr.start,.stage.wide .scr.promo,.stage.wide .scr.steps{top:calc(30*var(--u));bottom:calc(30*var(--u));border-radius:calc(28*var(--u));overflow:hidden;box-shadow:0 0 calc(60*var(--u)) rgba(0,0,0,.55)}   /* окна, а не полосы на всю высоту */
-.stage.wide .solid{padding-top:calc(52*var(--u))}
+.stage.wide .solid{padding-top:calc(48*var(--u))}
+.stage.wide .chip-big{width:calc(172*var(--u));height:calc(172*var(--u))}
 .stage.wide .btn{flex-shrink:0}
 .stage.wide .steps h2{font-size:calc(40*var(--u))}
 .stage.wide .steps li{padding:calc(11*var(--u)) calc(14*var(--u))}
@@ -251,7 +252,7 @@ function finish() {   // попытка кончилась: фишки в коп
 function diff() {
   const w = world;
   if (w.mode === 'demo') return { speed: 140, gap: 250 };
-  return { speed: Math.min(250, 140 + w.scroll / 55), gap: Math.max(185, 250 - w.scroll / 90) };
+  return { speed: Math.min(265, 148 + w.scroll / 50), gap: Math.max(180, 244 - w.scroll / 85) };   // чуть быстрее и уже прежнего, не больше
 }
 
 function spawn() {
@@ -260,7 +261,7 @@ function spawn() {
   if (n >= 2 && r < 0.24 && HAVE.aul) kind = 'aul'; else if (n >= 3 && r < 0.46) kind = 'wire'; else if (n >= 1 && r < 0.60) kind = 'tall';
   let px = x, py, chip, adv = 380;
   if (kind === 'gate') {
-    const t0 = Math.max(90, 305 - gap), top = t0 + Math.random() * (210 - t0), bot = top + gap; py = top + gap / 2;
+    const t0 = Math.max(90, 305 - gap), top = t0 + Math.random() * (Math.min(w.mode === 'demo' ? 210 : 265, 495 - gap) - t0), bot = top + gap; py = top + gap / 2;   // в полёте проходы стоят на разной высоте заметнее, чем в показе
     w.solids.push({ k: 'rock', x, y: top }, { k: 'tower', x, y: bot });
     const q = Math.random(), type = q < 0.5 ? 'c100' : q < 0.82 ? 'c500' : 'c1000';
     chip = { type, x: x + 6, y: type === 'c100' ? py : (Math.random() < 0.5 ? top + 50 : bot - 50) };
@@ -285,14 +286,33 @@ function spawn() {
     w.marks.push({ x, y: py }, { x: px, y: py }, { x: x2, y: py }); adv = 640;
   }
   const lx = Math.max(w.last[0], px - 290);
-  if (Math.random() < 0.55) for (let i = 0; i < 3; i++) {
-    const f = (i + 1) / 4, e = f * f * (3 - 2 * f);
-    w.items.push({ type: 'ball', x: lx + (px - lx) * f, y: w.last[1] + (py - w.last[1]) * e, ph: Math.random() * 6 });
+  // мячи врассыпную: в стороне от безопасной линии, но там, где дронолёт помещается целиком
+  const nb = Math.random() < 0.75 ? 1 + Math.floor(Math.random() * 3) : 0, placed = [chip];
+  for (let i = 0; i < nb; i++) for (let tr = 0; tr < 12; tr++) {
+    const f = 0.1 + Math.random() * 0.95, e = Math.min(1, f) ** 2 * (3 - 2 * Math.min(1, f));
+    const bx = lx + (px - lx) * f, by = w.last[1] + (py - w.last[1]) * e + (Math.random() < 0.5 ? -1 : 1) * (45 + Math.random() * 125);
+    if (!roomAt(bx, by) || placed.some(o => Math.hypot(o.x - bx, o.y - by) < 56)) continue;
+    const b = { type: 'ball', x: bx, y: by, ph: Math.random() * 6 }; placed.push(b); w.items.push(b); break;
   }
   w.items.push({ ...chip, ph: Math.random() * 6 });
-  if (HAVE.eagle1 && n >= (w.mode === 'demo' ? 3 : 5) && Math.random() < 0.45)
+  if (HAVE.eagle1 && n >= (w.mode === 'demo' ? 3 : 4) && Math.random() < 0.5)
     w.eagles.push({ x: x + adv - 150, y0: Math.max(120, Math.min(430, py + (Math.random() - 0.5) * 140)), ph: Math.random() * 6 });
   w.last = [kind === 'wire' ? x + 260 : px, py]; w.nextX += adv;
+}
+
+// есть ли вокруг точки место под дронолёт: ни скалы, ни башни, ни провода, ни земли с потолком
+function roomAt(x, y) {
+  if (!(y >= 92 && y <= 528)) return false;
+  for (const s of world.solids) {
+    const P = PROF[s.k]; if (!P) continue;
+    for (const dx of [-75, -38, 0, 38, 75]) {
+      const col = Math.round(x + dx - (s.x - P.w / 2)); if (col < 0 || col >= P.w) continue;
+      const d = P.p[col]; if (!isFinite(d)) continue;
+      if (s.k === 'rock' ? y - 34 < s.y - d : y + 34 > s.y + d) return false;
+    }
+  }
+  for (const wi of world.wires) if (x > wi.x1 - 75 && x < wi.x2 + 75 && y + 34 > wi.y) return false;
+  return true;
 }
 
 function hits() {
